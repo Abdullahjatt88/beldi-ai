@@ -20,22 +20,22 @@ jobs:
           ls -lah
 
           if [ ! -f "build-x.zip" ]; then
-            echo "ERROR: silah-e-khair-foundation.zip not found!"
+            echo "ERROR: build-x.zip not found!"
             exit 1
           fi
 
           echo "ZIP found:"
-          ls -lh "silah-e-khair-foundation.zip"
+          ls -lh "build-x.zip"
 
           echo "Testing ZIP..."
-          unzip -t "silah-e-khair-foundation.zip"
+          unzip -t "build-x.zip"
 
       - name: Extract ZIP
         run: |
           rm -rf extracted-folder
           mkdir extracted-folder
 
-          unzip -o "silah-e-khair-foundation.zip" -d extracted-folder
+          unzip -o "build-x.zip" -d extracted-folder
 
       - name: Remove nested Git files
         run: |
@@ -49,7 +49,7 @@ jobs:
 
       - name: Remove ZIP
         run: |
-          rm -f "silah-e-khair-foundation.zip"
+          rm -f "build-x.zip"
 
       - name: Commit and Push
         run: |
