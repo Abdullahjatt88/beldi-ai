@@ -1,0 +1,529 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  X, Settings, Shield, Check, 
+  Sparkles, User, LogOut, Globe, Moon, 
+  Crown, Zap, HardDrive, Trash2, Database,
+  Copy, CheckCheck, ExternalLink, Bug, MessageSquareText,
+  AlertTriangle, MessagesSquare, Key, Cpu, Eye, EyeOff
+} from 'lucide-react';
+import { User as UserType } from '../types';
+
+interface SettingsModalProps {
+  onClose: () => void;
+  aiOnline: boolean;
+  currentUser: UserType | null;
+  onOpenAuth: () => void;
+  onLogout: () => void;
+  onOpenPricing: () => void;
+  onOpenBugReport: () => void;
+  onClearAllConversations?: () => Promise<void> | void;
+  customApiKey?: string;
+  onSaveCustomApiKey?: (key: string, model: string, baseUrl: string) => void;
+  customModel?: string;
+  customBaseUrl?: string;
+}
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  onClose,
+  aiOnline,
+  currentUser,
+  onOpenAuth,
+  onLogout,
+  onOpenPricing,
+  onOpenBugReport,
+  onClearAllConversations,
+  customApiKey = '',
+  onSaveCustomApiKey,
+  customModel = 'nvidia/llama-3.1-nemotron-70b-instruct',
+  customBaseUrl = 'https://openrouter.ai/api/v1'
+}) => {
+  const [storageStats, setStorageStats] = useState<any>(null);
+  const [isCleaning, setIsCleaning] = useState(false);
+  const [cleanedMessage, setCleanedMessage] = useState<string | null>(null);
+  const [showConfirmClear, setShowConfirmClear] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [clearSuccessMessage, setClearSuccessMessage] = useState<string | null>(null);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  // API Key & Model state
+  const [apiKeyInput, setApiKeyInput] = useState(customApiKey);
+  const [modelInput, setModelInput] = useState(customModel);
+  const [baseUrlInput, setBaseUrlInput] = useState(customBaseUrl);
+  const [showKeyPassword, setShowKeyPassword] = useState(false);
+  const [keySavedMessage, setKeySavedMessage] = useState<string | null>(null);
+
+  const isOwner = currentUser?.role === 'owner';
+  const isPremium = currentUser?.role === 'premium';
+  const isFree = !isOwner && !isPremium;
+
+  useEffect(() => {
+    fetchStorageStats();
+  }, []);
+
+  const fetchStorageStats = () => {
+    fetch('/api/storage/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.stats) {
+          setStorageStats(data.stats);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleCleanStorage = async () => {
+    setIsCleaning(true);
+    setCleanedMessage(null);
+    try {
+      const res = await fetch('/api/storage/clean', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        setStorageStats(data.stats);
+        setCleanedMessage('Storage optimized & pruned successfully!');
+        setTimeout(() => setCleanedMessage(null), 3000);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsCleaning(false);
+    }
+  };
+
+  const handleClearConversations = async () => {
+    setIsClearing(true);
+    setClearSuccessMessage(null);
+    try {
+      if (onClearAllConversations) {
+        await onClearAllConversations();
+      } else {
+        const headers: Record<string, string> = {};
+        if (currentUser?.id) {
+          headers['x-user-id'] = currentUser.id;
+        }
+        await fetch('/api/sessions', {
+          method: 'DELETE',
+          headers
+        });
+      }
+      fetchStorageStats();
+      setShowConfirmClear(false);
+      setClearSuccessMessage('All conversations cleared successfully!');
+      setTimeout(() => setClearSuccessMessage(null), 3000);
+    } catch (e) {
+      console.error('Failed to clear conversations:', e);
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const sqlQuery = `UPDATE users SET role = 'owner' WHERE email = '${currentUser?.email || 'your_email@domain.com'}';`;
+
+  const copySql = () => {
+    navigator.clipboard.writeText(sqlQuery);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 2000);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 select-none">
+      <div className="w-full max-w-xl bg-[#212121] border border-[#2F2F2F] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-[#2F2F2F] flex items-center justify-between bg-[#171717]">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-[#2F2F2F] text-white rounded-xl border border-[#383838]">
+              <Settings className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white">Settings & Storage</h2>
+              <p className="text-xs text-[#8E8E93]">Account tiers, database storage & preferences</p>
+            </div>
+          </div>
+
+          <button 
+            onClick={onClose} 
+            className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar">
+          
+          {/* User Profile / Rank Badge Card */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-full ${
+                  isOwner ? 'bg-rose-600' : isPremium ? 'bg-indigo-600' : 'bg-gradient-to-tr from-indigo-600 to-indigo-400'
+                } flex items-center justify-center text-white font-bold text-sm shadow-md`}>
+                  {isOwner ? '👑' : (currentUser ? currentUser.name.charAt(0).toUpperCase() : 'G')}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-white">
+                      {currentUser ? currentUser.name : 'Guest User'}
+                    </h3>
+                    {isOwner ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                        <Crown className="w-3 h-3" /> OWNER
+                      </span>
+                    ) : isPremium ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1">
+                        <Zap className="w-3 h-3 text-amber-400" /> PREMIUM
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700">
+                        FREE TIER
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#8E8E93] mt-0.5">
+                    {currentUser ? currentUser.email : 'Sign in to persist your chats & apps.'}
+                  </p>
+                </div>
+              </div>
+
+              {currentUser ? (
+                <button
+                  onClick={() => {
+                    onLogout();
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl text-xs font-medium transition-colors"
+                >
+                  Log Out
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onOpenAuth();
+                  }}
+                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-200 text-black rounded-xl text-xs font-semibold transition-all shadow-md"
+                >
+                  Sign In
+                </button>
+              )}
+            </div>
+
+            {/* Plan Quotas & Upgrade Trigger */}
+            <div className="pt-2 border-t border-[#262626] flex items-center justify-between text-xs">
+              <div className="text-[#A1A1AA]">
+                Upload Limit: <strong className="text-white">{isFree ? `${currentUser?.uploadsCount || 0}/10 used` : 'Unlimited'}</strong>
+              </div>
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenPricing();
+                }}
+                className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 text-xs"
+              >
+                <span>View Plans & Upgrades</span>
+                <ExternalLink className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+
+          {/* Custom AI API Key & Model Configuration */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Key className="w-4 h-4 text-amber-400" />
+                <h4 className="text-xs font-bold text-white">AI API Key & Model Setup</h4>
+              </div>
+              <span className="text-[10px] text-amber-400 font-mono bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                OpenRouter / NVIDIA / OpenAI
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[#8E8E93] leading-relaxed">
+              Enter your OpenRouter or OpenAI-compatible API key below to power Beldi AI with your preferred model (such as NVIDIA Nemotron, Llama 3.3, or GPT-4o).
+            </p>
+
+            <div className="space-y-2.5 pt-1">
+              <div>
+                <label className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                  API Key
+                </label>
+                <div className="relative">
+                  <input
+                    type={showKeyPassword ? 'text' : 'password'}
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    placeholder="sk-or-v1-xxxxxxxxxxxx..."
+                    className="w-full px-3 py-2 pr-10 bg-[#212121] border border-[#2F2F2F] rounded-xl text-xs text-white placeholder-neutral-500 font-mono focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyPassword(!showKeyPassword)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white transition-colors"
+                  >
+                    {showKeyPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                    Model
+                  </label>
+                  <select
+                    value={modelInput}
+                    onChange={(e) => setModelInput(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-[#212121] border border-[#2F2F2F] rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+                  >
+                    <option value="nvidia/llama-3.1-nemotron-70b-instruct">NVIDIA Nemotron 70B (Recommended)</option>
+                    <option value="nvidia/llama-3.1-nemotron-70b-instruct:free">NVIDIA Nemotron (Free Tier)</option>
+                    <option value="meta-llama/llama-3.3-70b-instruct">Meta Llama 3.3 70B</option>
+                    <option value="openai/gpt-4o">OpenAI GPT-4o</option>
+                    <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+                    <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                    Base URL
+                  </label>
+                  <input
+                    type="text"
+                    value={baseUrlInput}
+                    onChange={(e) => setBaseUrlInput(e.target.value)}
+                    placeholder="https://openrouter.ai/api/v1"
+                    className="w-full px-3 py-2 bg-[#212121] border border-[#2F2F2F] rounded-xl text-xs text-white placeholder-neutral-500 font-mono focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {keySavedMessage && (
+                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{keySavedMessage}</span>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onSaveCustomApiKey) {
+                      onSaveCustomApiKey(apiKeyInput.trim(), modelInput.trim(), baseUrlInput.trim());
+                    } else {
+                      localStorage.setItem('beldi_custom_api_key', apiKeyInput.trim());
+                      localStorage.setItem('beldi_custom_model', modelInput.trim());
+                      localStorage.setItem('beldi_custom_base_url', baseUrlInput.trim());
+                    }
+                    setKeySavedMessage('API configuration saved successfully!');
+                    setTimeout(() => setKeySavedMessage(null), 3000);
+                  }}
+                  className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Save API Configuration</span>
+                </button>
+
+                {apiKeyInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApiKeyInput('');
+                      if (onSaveCustomApiKey) {
+                        onSaveCustomApiKey('', modelInput, baseUrlInput);
+                      } else {
+                        localStorage.removeItem('beldi_custom_api_key');
+                      }
+                      setKeySavedMessage('Custom API key removed. Using default server configuration.');
+                      setTimeout(() => setKeySavedMessage(null), 3000);
+                    }}
+                    className="px-3 py-2 bg-[#262626] hover:bg-[#333333] text-neutral-300 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    Clear Key
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* SQLite Storage Management & Anti-Full Protection */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-indigo-400" />
+                <h4 className="text-xs font-bold text-white">Database & Storage Optimization</h4>
+              </div>
+              <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                Optimized
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[#8E8E93] leading-relaxed">
+              Beldi AI automatically compresses uploaded photos to save up to 90% disk space and prune orphan temp caches to keep your SQLite database lean and fast.
+            </p>
+
+            <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+              <div className="p-2.5 rounded-xl bg-[#212121] border border-[#2F2F2F]">
+                <span className="text-[10px] text-[#71717A] block">Database Size</span>
+                <span className="font-bold text-white font-mono">{storageStats?.dbSizeFormatted || '0.15 MB'}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#212121] border border-[#2F2F2F]">
+                <span className="text-[10px] text-[#71717A] block">Saved Sessions</span>
+                <span className="font-bold text-white font-mono">{storageStats?.sessionCount ?? 0}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#212121] border border-[#2F2F2F]">
+                <span className="text-[10px] text-[#71717A] block">Stored Messages</span>
+                <span className="font-bold text-white font-mono">{storageStats?.messageCount ?? 0}</span>
+              </div>
+            </div>
+
+            {cleanedMessage && (
+              <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+                <Check className="w-3.5 h-3.5" />
+                <span>{cleanedMessage}</span>
+              </div>
+            )}
+
+            <button
+              onClick={handleCleanStorage}
+              disabled={isCleaning}
+              className="w-full py-2 bg-[#262626] hover:bg-[#2F2F2F] text-neutral-200 hover:text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border border-[#383838] transition-all cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-indigo-400" />
+              <span>{isCleaning ? 'Optimizing Database...' : 'Clean Storage Cache & Prune'}</span>
+            </button>
+          </div>
+
+          {/* Chat History & Clear All Conversations */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessagesSquare className="w-4 h-4 text-rose-400" />
+                <h4 className="text-xs font-bold text-white">Conversation History</h4>
+              </div>
+              <span className="text-[10px] text-[#8E8E93] bg-[#212121] px-2 py-0.5 rounded-md border border-[#2F2F2F]">
+                Local & Database
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[#8E8E93] leading-relaxed">
+              Clear all saved chat threads, user messages, and interactive live apps from your local device and database storage.
+            </p>
+
+            {showConfirmClear ? (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2.5">
+                <div className="flex items-center gap-2 text-rose-400 text-xs font-semibold">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span>Are you sure? All conversation history will be permanently deleted.</span>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={handleClearConversations}
+                    disabled={isClearing}
+                    className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{isClearing ? 'Clearing All...' : 'Yes, Delete All Conversations'}</span>
+                  </button>
+                  <button
+                    onClick={() => setShowConfirmClear(false)}
+                    disabled={isClearing}
+                    className="px-3.5 py-2 bg-[#262626] hover:bg-[#333333] text-neutral-300 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 pt-1">
+                {clearSuccessMessage && (
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{clearSuccessMessage}</span>
+                  </div>
+                )}
+                <button
+                  onClick={() => setShowConfirmClear(true)}
+                  className="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 border border-rose-500/25 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                  <span>Clear All Conversations</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Owner Role Administration Guide (SQL Query) */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-rose-500/20 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-rose-400 text-xs font-bold">
+                <Crown className="w-4 h-4" />
+                <span>Owner Role SQL Assignment</span>
+              </div>
+              <span className="text-[10px] text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
+                SQL Only
+              </span>
+            </div>
+            
+            <p className="text-[11px] text-[#8E8E93] leading-relaxed">
+              Owner rank cannot be bought. To grant yourself or a developer Owner rank with uncensored access, run this SQL statement directly in SQLite:
+            </p>
+
+            <div className="p-2.5 rounded-xl bg-black/80 border border-[#2F2F2F] space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] text-[#A1A1AA]">
+                <span className="font-mono">SQLite Command:</span>
+                <button
+                  onClick={copySql}
+                  className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                >
+                  {copiedSql ? <CheckCheck className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedSql ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+              <pre className="text-[11px] text-indigo-300 font-mono overflow-x-auto whitespace-pre-wrap">
+                {sqlQuery}
+              </pre>
+            </div>
+          </div>
+
+          {/* Instagram Support & Bug Reporting */}
+          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-pink-500/10 text-pink-400 border border-pink-500/20">
+                <MessageSquareText className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-white">Instagram Support & Upgrades</p>
+                <p className="text-[11px] text-[#8E8E93]">DM @build_x_official for Premium plans & bug reports</p>
+              </div>
+            </div>
+
+            <a
+              href="https://instagram.com/build_x_official"
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 bg-[#262626] hover:bg-[#333333] text-white rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all border border-[#383838]"
+            >
+              <span>@build_x_official</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-[#2F2F2F] bg-[#171717] flex items-center justify-between">
+          <span className="text-[11px] text-[#71717A]">Beldi AI Ultra • Built by Build X</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2 bg-white hover:bg-neutral-200 text-black font-semibold rounded-xl text-xs transition-all shadow-md cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
