@@ -19,7 +19,7 @@ jobs:
           echo "Files in repository:"
           ls -lah
 
-          if [ ! -f "silah-e-khair-foundation.zip" ]; then
+          if [ ! -f "build-x.zip" ]; then
             echo "ERROR: silah-e-khair-foundation.zip not found!"
             exit 1
           fi
