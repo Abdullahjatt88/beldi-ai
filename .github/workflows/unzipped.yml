@@ -14,25 +14,50 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Check ZIP
+        run: |
+          echo "Files in repository:"
+          ls -lah
+
+          if [ ! -f "silah-e-khair-foundation.zip" ]; then
+            echo "ERROR: silah-e-khair-foundation.zip not found!"
+            exit 1
+          fi
+
+          echo "ZIP found:"
+          ls -lh "silah-e-khair-foundation.zip"
+
+          echo "Testing ZIP..."
+          unzip -t "silah-e-khair-foundation.zip"
+
       - name: Extract ZIP
         run: |
           rm -rf extracted-folder
           mkdir extracted-folder
+
           unzip -o "silah-e-khair-foundation.zip" -d extracted-folder
 
       - name: Remove nested Git files
         run: |
           rm -rf extracted-folder/.git
+          find extracted-folder -type d -name ".git" -prune -exec rm -rf {} +
 
       - name: Move project to repository root
         run: |
           cp -r extracted-folder/. .
           rm -rf extracted-folder
 
+      - name: Remove ZIP
+        run: |
+          rm -f "silah-e-khair-foundation.zip"
+
       - name: Commit and Push
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Actions"
+
           git add -A
-          git commit -m "Extract project from ZIP" || exit 0
+
+          git diff --cached --quiet || git commit -m "Extract project from ZIP"
+
           git push
