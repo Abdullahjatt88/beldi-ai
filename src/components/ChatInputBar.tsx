@@ -16,11 +16,8 @@ interface ChatInputBarProps {
   currentUser: User | null;
   onOpenPricing: () => void;
   onOpenSettings?: () => void;
-<<<<<<< HEAD
   customModel?: string;
   hasCustomKey?: boolean;
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }
 
 export const ChatInputBar: React.FC<ChatInputBarProps> = ({
@@ -31,13 +28,9 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   onRequireAuth,
   currentUser,
   onOpenPricing,
-<<<<<<< HEAD
   onOpenSettings,
   customModel = 'nvidia/llama-3.1-nemotron-70b-instruct',
   hasCustomKey = false
-=======
-  onOpenSettings
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }) => {
   const [input, setInput] = useState<string>('');
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -98,7 +91,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
     }
 
     if (!recognitionRef.current) {
-      alert('Speech recognition is not supported in this browser environment.');
+      alert('Speech recognition is not supported in your browser.');
       return;
     }
 
@@ -110,47 +103,9 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         recognitionRef.current.start();
         setIsListening(true);
       } catch (err) {
-        console.error('Voice input error:', err);
+        console.error('Voice start error:', err);
       }
     }
-  };
-
-  // Handle file & photo uploads with client-side compression to prevent storage filling up
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!isAuthenticated) {
-      onRequireAuth();
-      return;
-    }
-
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    // Check Free tier limit
-    if (isFree && (currentUploads + attachments.length + files.length > 10)) {
-      onOpenPricing();
-      alert(`Free Plan limit reached! You have used ${currentUploads}/10 uploads. Upgrade to Premium by messaging @build_x_official on Instagram for unlimited uploads.`);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
-    setIsCompressing(true);
-    try {
-      const newAttachments: FileAttachment[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const optimized = await optimizeFileForStorage(files[i]);
-        newAttachments.push(optimized);
-      }
-      setAttachments(prev => [...prev, ...newAttachments]);
-    } catch (err) {
-      console.error('File optimization error:', err);
-    } finally {
-      setIsCompressing(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const removeAttachment = (id: string) => {
-    setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -166,55 +121,89 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
       return;
     }
 
-    if (isGenerating) {
-      onStopGeneration();
-      return;
-    }
-
+    if (isGenerating) return;
     if (!input.trim() && attachments.length === 0) return;
 
-    onSendMessage(input.trim(), attachments);
+    onSendMessage(input.trim(), attachments.length > 0 ? attachments : undefined);
     setInput('');
     setAttachments([]);
+
     if (textareaRef.current) {
-      textareaRef.current.style.height = '24px';
+      textareaRef.current.style.height = 'auto';
     }
   };
 
-  return (
-    <div className="w-full max-w-3xl mx-auto px-4 pb-4 select-none">
-      {/* Hidden File Input */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileUpload}
-        multiple
-        accept="image/*,.pdf,.txt,.js,.ts,.html,.css,.json,.py"
-        className="hidden"
-      />
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-      {/* Attachments Preview Tray */}
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+
+    if (isFree && currentUploads + attachments.length + files.length > 10) {
+      onOpenPricing();
+      return;
+    }
+
+    setIsCompressing(true);
+    try {
+      const newAttachments: FileAttachment[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const isImage = file.type.startsWith('image/');
+        const base64 = await optimizeFileForStorage(file);
+
+        newAttachments.push({
+          id: `file_${Date.now()}_${i}`,
+          name: file.name,
+          type: isImage ? 'image' : 'document',
+          mimeType: file.type || 'application/octet-stream',
+          dataUrl: base64,
+          size: file.size
+        });
+      }
+
+      setAttachments(prev => [...prev, ...newAttachments]);
+    } catch (err) {
+      console.error('File optimization error:', err);
+    } finally {
+      setIsCompressing(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachments(prev => prev.filter(a => a.id !== id));
+  };
+
+  return (
+    <div id="chat-input-bar-container" className="p-4 max-w-4xl mx-auto w-full">
+      {/* File Attachment previews */}
       {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-2 px-2">
-          {attachments.map((att) => (
+        <div className="flex items-center gap-2 mb-2 px-2 overflow-x-auto pb-1">
+          {attachments.map(att => (
             <div
               key={att.id}
-              className="group relative flex items-center gap-2 bg-[#262626] border border-[#383838] px-2.5 py-1.5 rounded-xl text-xs text-white shadow-md animate-in fade-in"
+              className="relative group bg-[#212121] border border-[#2F2F2F] rounded-xl p-1.5 flex items-center gap-2 text-xs text-white shrink-0 shadow-md"
             >
-              {att.previewUrl ? (
-                <img
-                  src={att.previewUrl}
-                  alt={att.name}
-                  className="w-6 h-6 object-cover rounded-md"
-                />
+              {att.type === 'image' ? (
+                <img src={att.dataUrl} alt={att.name} className="w-9 h-9 object-cover rounded-lg" />
               ) : (
-                <FileText className="w-4 h-4 text-indigo-400" />
+                <div className="w-9 h-9 rounded-lg bg-neutral-800 flex items-center justify-center text-indigo-400">
+                  <FileText className="w-5 h-5" />
+                </div>
               )}
-              <span className="max-w-[120px] truncate text-[11px] font-medium">{att.name}</span>
+              <div className="max-w-[120px] truncate text-[11px]">
+                <p className="truncate font-medium">{att.name}</p>
+                <p className="text-[9px] text-[#8E8E93]">{Math.round((att.size || 0) / 1024)} KB</p>
+              </div>
               <button
                 type="button"
                 onClick={() => removeAttachment(att.id)}
-                className="text-[#8E8E93] hover:text-rose-400 transition-colors ml-0.5"
+                className="p-1 hover:bg-neutral-700 text-neutral-400 hover:text-rose-400 rounded-full transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -223,7 +212,17 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         </div>
       )}
 
-      {/* ChatGPT Rounded-3xl Pill Input Container */}
+      {/* Hidden File Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*,text/*,.pdf,.json,.md,.csv,.js,.ts,.html,.css"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+
+      {/* Modern Capsule Input Box */}
       <div 
         onClick={() => {
           if (!isAuthenticated) {
@@ -242,20 +241,14 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={
             !isAuthenticated 
-<<<<<<< HEAD
               ? "Sign in or sign up to chat with Beldi AI..." 
               : isOwner
                 ? "👑 [Owner Rank] Ask anything uncensored or request web app/game generation..."
                 : isPremium
                   ? "⭐ [Premium Plan] Message Beldi AI, attach unlimited files or request live web apps..."
                   : "Message Beldi AI, attach photos (up to 10), or request a live web app..."
-=======
-              ? "Ask anything, get help with writing, study, or build a website or game..." 
-              : "Ask anything, get answers, brainstorm, or create websites & games..."
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           }
           rows={1}
-          disabled={!isAuthenticated && false}
           className="w-full bg-transparent text-[#ECECEC] placeholder-[#8E8E93] text-[14px] sm:text-[15px] focus:outline-none resize-none px-2 py-1 max-h-48 leading-relaxed font-sans"
         />
 
@@ -273,36 +266,25 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
               }}
               disabled={isCompressing}
               title={
-<<<<<<< HEAD
                 isOwner 
                   ? "Attach files/images (Owner: Unlimited)" 
                   : isPremium 
                     ? "Attach files/images (Premium: Unlimited)" 
                     : `Attach files/images (Free: ${remainingUploads} remaining)`
-=======
-                isPremium 
-                  ? "Attach files/images (Unlimited)" 
-                  : `Attach files/images (Free: ${remainingUploads} remaining)`
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               }
-              className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px]"
+              className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px] cursor-pointer"
             >
               <Paperclip className="w-4 h-4" />
               {isFree ? (
                 <span className="hidden sm:inline text-[10px] text-[#71717A] bg-[#2A2A2A] px-1.5 py-0.5 rounded border border-[#383838]">
                   {currentUploads}/10
                 </span>
-<<<<<<< HEAD
               ) : isOwner ? (
                 <span className="hidden sm:inline text-[10px] text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">
                   Unlimited
                 </span>
               ) : (
                 <span className="hidden sm:inline text-[10px] text-indigo-300 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
-=======
-              ) : (
-                <span className="hidden sm:inline text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   Unlimited
                 </span>
               )}
@@ -315,7 +297,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 if (!isAuthenticated) onRequireAuth();
                 else setInput(prev => `${prev ? prev + ' ' : ''}Build a modern live website for `);
               }}
-              className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium"
+              className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium cursor-pointer"
               title="Build website prompt shortcut"
             >
               <Globe className="w-3.5 h-3.5 text-indigo-400" />
@@ -328,20 +310,19 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 if (!isAuthenticated) onRequireAuth();
                 else setInput(prev => `${prev ? prev + ' ' : ''}Create a playable arcade game with `);
               }}
-              className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium"
+              className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium cursor-pointer"
               title="Create game prompt shortcut"
             >
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden md:inline">Game</span>
             </button>
-<<<<<<< HEAD
 
             {/* Custom API Key & Model Configuration Shortcut */}
             {onOpenSettings && (
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 text-[11px] font-medium border ${
+                className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 text-[11px] font-medium border cursor-pointer ${
                   hasCustomKey 
                     ? 'text-amber-300 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20' 
                     : 'text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] border-transparent'
@@ -354,8 +335,6 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 </span>
               </button>
             )}
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           </div>
 
           {/* Right Controls: Voice + Send */}
@@ -365,7 +344,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
               type="button"
               onClick={toggleVoiceInput}
               title={isListening ? 'Stop listening' : 'Voice input'}
-              className={`p-2 rounded-full transition-colors ${
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
                 isListening 
                   ? 'bg-rose-500 text-white animate-pulse' 
                   : 'text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F]'
@@ -380,7 +359,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 type="button"
                 onClick={onStopGeneration}
                 title="Stop generation"
-                className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center hover:bg-neutral-200 transition-all shadow-md"
+                className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center hover:bg-neutral-200 transition-all shadow-md cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -413,7 +392,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         {isFree && (
           <button
             onClick={onOpenPricing}
-            className="text-indigo-400 hover:text-indigo-300 font-medium hover:underline hidden sm:inline"
+            className="text-indigo-400 hover:text-indigo-300 font-medium hover:underline hidden sm:inline cursor-pointer"
           >
             Upgrade to Premium &rarr;
           </button>
