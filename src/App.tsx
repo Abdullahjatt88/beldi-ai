@@ -16,10 +16,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { AuthModal } from './components/AuthModal';
 import { PricingModal } from './components/PricingModal';
 import { BugReportModal } from './components/BugReportModal';
-<<<<<<< HEAD
-=======
 import { AdminModal } from './components/AdminModal';
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
 export const App: React.FC = () => {
   // Current User State
@@ -50,10 +47,7 @@ export const App: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [showPreviewPanel, setShowPreviewPanel] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
-<<<<<<< HEAD
-=======
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [showPricingModal, setShowPricingModal] = useState<boolean>(false);
   const [showBugReportModal, setShowBugReportModal] = useState<boolean>(false);
@@ -62,7 +56,6 @@ export const App: React.FC = () => {
   const [aiOnline, setAiOnline] = useState<boolean>(true);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
-<<<<<<< HEAD
   // Custom API Key & Model settings state (persisted locally)
   const [customApiKey, setCustomApiKey] = useState<string>(() => {
     return localStorage.getItem('beldi_custom_api_key') || '';
@@ -86,14 +79,6 @@ export const App: React.FC = () => {
     if (model) localStorage.setItem('beldi_custom_model', model);
     if (baseUrl) localStorage.setItem('beldi_custom_base_url', baseUrl);
   };
-=======
-  // Clear any legacy client-side keys so server configuration is always purely used
-  useEffect(() => {
-    localStorage.removeItem('beldi_custom_api_key');
-    localStorage.removeItem('beldi_custom_model');
-    localStorage.removeItem('beldi_custom_base_url');
-  }, []);
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -129,7 +114,7 @@ export const App: React.FC = () => {
     }
   };
 
-  // Load sessions from SQLite API
+  // Load sessions from API
   const loadSessionsFromDb = async () => {
     if (!currentUser) return;
     try {
@@ -145,7 +130,7 @@ export const App: React.FC = () => {
         }
       }
     } catch (e) {
-      console.error('Failed to fetch sessions from SQLite backend:', e);
+      console.error('Failed to fetch sessions from backend:', e);
     }
   };
 
@@ -182,43 +167,68 @@ export const App: React.FC = () => {
     }
   }, [activeSessionId]);
 
-  // Trigger Auth Modal with custom context
+  // Require auth prompt helper
   const requireAuthPrompt = (title?: string, desc?: string) => {
-    setAuthModalTitle(title || 'Sign in to Beldi AI');
-    setAuthModalDesc(desc || 'You must be logged in or signed up to chat and build with Beldi AI by Build X.');
+    if (title) setAuthModalTitle(title);
+    if (desc) setAuthModalDesc(desc);
     setShowAuthModal(true);
   };
 
-  // Handle Authentication Success
+  // Auth success handler
   const handleAuthSuccess = (user: UserType) => {
     setCurrentUser(user);
     localStorage.setItem('buildx_user', JSON.stringify(user));
+    setShowAuthModal(false);
   };
 
+  // Logout handler
   const handleLogout = () => {
     setCurrentUser(null);
     localStorage.removeItem('buildx_user');
-    const fresh: ChatSession = {
-      id: `session_${Date.now()}`,
+    const freshSession: ChatSession = {
+      id: `sess_${Date.now()}`,
       title: 'New chat',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       messages: [],
       activeArtifact: null
     };
-    setSessions([fresh]);
-    setActiveSessionId(fresh.id);
+    setSessions([freshSession]);
+    setActiveSessionId(freshSession.id);
     setShowPreviewPanel(false);
   };
 
-  // Create new session
-  const handleNewSession = async () => {
-    if (!currentUser) {
-      requireAuthPrompt('Sign in to start a new chat');
-      return;
-    }
+  // Clear all conversations handler
+  const handleClearAllConversations = async () => {
+    try {
+      const headers: Record<string, string> = {};
+      if (currentUser?.id) {
+        headers['x-user-id'] = currentUser.id;
+      }
+      await fetch('/api/sessions', {
+        method: 'DELETE',
+        headers
+      });
 
-    const newId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const freshSession: ChatSession = {
+        id: `sess_${Date.now()}`,
+        title: 'New chat',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messages: [],
+        activeArtifact: null
+      };
+      setSessions([freshSession]);
+      setActiveSessionId(freshSession.id);
+      setShowPreviewPanel(false);
+    } catch (e) {
+      console.error('Failed to clear sessions:', e);
+    }
+  };
+
+  // New Chat Handler
+  const handleNewSession = () => {
+    const newId = `sess_${Date.now()}`;
     const newSession: ChatSession = {
       id: newId,
       title: 'New chat',
@@ -229,39 +239,24 @@ export const App: React.FC = () => {
     };
 
     setSessions(prev => [newSession, ...prev]);
-    setActiveSessionId(newSession.id);
+    setActiveSessionId(newId);
     setShowPreviewPanel(false);
-
-    try {
-      const headers: Record<string, string> = { 
-        'Content-Type': 'application/json',
-        'x-user-id': currentUser.id
-      };
-
-      await fetch('/api/sessions', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ id: newId, title: 'New chat' })
-      });
-    } catch (err) {
-      console.error('Error creating session in SQLite:', err);
-    }
   };
 
-  // Delete session
+  // Delete single session
   const handleDeleteSession = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       await fetch(`/api/sessions/${id}`, { method: 'DELETE' });
     } catch (err) {
-      console.error('Error deleting session in SQLite:', err);
+      console.error('Failed to delete session:', err);
     }
 
     setSessions(prev => {
-      const filtered = prev.filter(s => s.id !== id);
-      if (filtered.length === 0) {
+      const remaining = prev.filter(s => s.id !== id);
+      if (remaining.length === 0) {
         const fresh: ChatSession = {
-          id: `session_${Date.now()}`,
+          id: `sess_${Date.now()}`,
           title: 'New chat',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -272,317 +267,234 @@ export const App: React.FC = () => {
         return [fresh];
       }
       if (activeSessionId === id) {
-        setActiveSessionId(filtered[0].id);
+        setActiveSessionId(remaining[0].id);
       }
-      return filtered;
+      return remaining;
     });
   };
 
-  // Clear all conversations locally & in database
-  const handleClearAllConversations = async () => {
-    const fresh: ChatSession = {
-      id: `session_${Date.now()}`,
-      title: 'New chat',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      messages: [],
-      activeArtifact: null
-    };
-
-    setSessions([fresh]);
-    setActiveSessionId(fresh.id);
-    setShowPreviewPanel(false);
-
-    try {
-      const headers: Record<string, string> = {};
-      if (currentUser?.id) {
-        headers['x-user-id'] = currentUser.id;
-      }
-      await fetch('/api/sessions', {
-        method: 'DELETE',
-        headers
-      });
-    } catch (err) {
-      console.error('Error clearing sessions in database:', err);
+  // Stop Generation
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
     }
+    setIsGenerating(false);
   };
 
-  // Extract artifact from code text
-  const extractCodeArtifact = (text: string): LiveArtifact | null => {
-    const htmlMatch = text.match(/```html([\s\S]*?)```/i);
-    if (htmlMatch && htmlMatch[1].trim().length > 50) {
-      const code = htmlMatch[1].trim();
-      let title = 'Interactive Application';
-      let type: LiveArtifact['type'] = 'app';
-
-      if (code.toLowerCase().includes('<canvas') || text.toLowerCase().includes('game')) {
-        title = 'Playable Game';
-        type = 'game';
-      } else if (text.toLowerCase().includes('landing') || text.toLowerCase().includes('portfolio') || text.toLowerCase().includes('website')) {
-        title = 'Live Website';
-        type = 'website';
-      } else if (text.toLowerCase().includes('dashboard') || text.toLowerCase().includes('chart')) {
-        title = 'Interactive Dashboard';
-        type = 'dashboard';
-      }
-
-      return {
-        id: `art_${Date.now()}`,
-        title,
-        type,
-        code,
-        language: 'html',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-    }
-    return null;
-  };
-
-  // Send message to Beldi AI (Unified Chat & App Builder Engine)
-  const handleSendMessage = async (text: string, attachments: FileAttachment[] = []) => {
-    // STRICT AUTH GATE: User cannot use AI unless signed in
+  // Send Message Handler
+  const handleSendMessage = async (text: string, attachments?: FileAttachment[]) => {
     if (!currentUser) {
-      requireAuthPrompt('Sign in to use Beldi AI', 'Please sign in or create an account to chat with Beldi AI.');
+      requireAuthPrompt('Sign In Required', 'Please sign in or create an account to start chatting with Beldi AI by Build X.');
       return;
     }
 
-    if ((!text.trim() && attachments.length === 0) || isGenerating) return;
+    if (!text.trim() && (!attachments || attachments.length === 0)) return;
 
-    // Check free plan upload quota client-side
-    if (attachments.length > 0 && isFree) {
-      const current = currentUser.uploadsCount || 0;
-      if (current + attachments.length > 10) {
+    // Check upload limits for free tier
+    if (attachments && attachments.length > 0 && isFree) {
+      const currentUploads = currentUser.uploadsCount || 0;
+      if (currentUploads + attachments.length > 10) {
         setShowPricingModal(true);
-        alert(`Free Plan limit reached! You have used ${current}/10 uploads. Upgrade to Premium by messaging @build_x_official on Instagram.`);
         return;
       }
     }
 
-    // User message
-    const userMsg: ChatMessage = {
-      id: `msg_user_${Date.now()}`,
+    const userMessageId = `msg_u_${Date.now()}`;
+    const userMessage: ChatMessage = {
+      id: userMessageId,
       sender: 'user',
       content: text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      attachments: attachments.length > 0 ? attachments : undefined
+      attachments
     };
 
-    // Assistant message placeholder for streaming
-    const assistantMsgId = `msg_ast_${Date.now()}`;
-    const assistantMsg: ChatMessage = {
-      id: assistantMsgId,
+    // Auto-update session title on first message
+    let sessionTitle = activeSession.title;
+    if (activeSession.messages.length === 0) {
+      sessionTitle = text.slice(0, 35) || 'New Build X Project';
+    }
+
+    // Add user message to state
+    setSessions(prev => prev.map(s => {
+      if (s.id === activeSessionId) {
+        return {
+          ...s,
+          title: sessionTitle,
+          updatedAt: new Date().toISOString(),
+          messages: [...s.messages, userMessage]
+        };
+      }
+      return s;
+    }));
+
+    // Create placeholder assistant message
+    const aiMessageId = `msg_a_${Date.now()}`;
+    const aiPlaceholderMessage: ChatMessage = {
+      id: aiMessageId,
       sender: 'assistant',
       content: '',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      isStreaming: true,
-      uncensoredMode: isOwner
+      isStreaming: true
     };
-
-    // Generate smart session title from first message
-    const isFirstMessage = activeSession.messages.length === 0;
-    let newTitle = activeSession.title;
-    if (isFirstMessage || activeSession.title === 'New chat') {
-      newTitle = text.slice(0, 28) + (text.length > 28 ? '...' : '');
-    }
-
-    const updatedMessages = [...activeSession.messages, userMsg, assistantMsg];
 
     setSessions(prev => prev.map(s => {
       if (s.id === activeSessionId) {
         return {
           ...s,
-          title: newTitle,
-          updatedAt: new Date().toISOString(),
-          messages: updatedMessages
+          messages: [...s.messages, aiPlaceholderMessage]
         };
       }
       return s;
     }));
 
     setIsGenerating(true);
-    abortControllerRef.current = new AbortController();
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
-<<<<<<< HEAD
-    const ERROR_404_TEXT = 'Error 404: If you are a developer then fix it, or if you are a user then report it to our Instagram @build_x_official.';
-
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     try {
-      const headers: Record<string, string> = { 
-        'Content-Type': 'application/json',
-        'x-user-id': currentUser.id
-      };
-<<<<<<< HEAD
-      if (customApiKey) {
-        headers['x-custom-api-key'] = customApiKey;
-      }
-      if (customBaseUrl) {
-        headers['x-custom-base-url'] = customBaseUrl;
-      }
-      if (customModel) {
-        headers['x-custom-model'] = customModel;
-      }
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-
-      const response = await fetch('/api/ai/chat', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
-        headers,
-        signal: abortControllerRef.current.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': currentUser.id
+        },
         body: JSON.stringify({
-          messages: updatedMessages.slice(0, -1).map(m => ({
-            role: m.sender === 'user' ? 'user' : 'assistant',
-            content: m.content
-          })),
+          messages: [
+            ...activeSession.messages.map(m => ({ role: m.sender, content: m.content })),
+            { role: 'user', content: text }
+          ],
+          userText: text,
           sessionId: activeSessionId,
-<<<<<<< HEAD
+          sessionTitle,
+          mode: 'chat',
           attachments,
           customApiKey: customApiKey || undefined,
           customBaseUrl: customBaseUrl || undefined,
           customModel: customModel || undefined
-=======
-          attachments
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-        })
+        }),
+        signal: abortController.signal
       });
 
-      if (response.status === 401) {
-        requireAuthPrompt('Session Expired', 'Please log in again to continue.');
-        throw new Error('Authentication required');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        if (response.status === 403 && errorData.error?.includes('quota')) {
+          setShowPricingModal(true);
+        }
+        throw new Error(errorData.error || `Server responded with status ${response.status}`);
       }
 
-      if (response.status === 403) {
-        const errorData = await response.json();
-        setShowPricingModal(true);
-        throw new Error(errorData.error || 'Upload limit reached');
-      }
-
-      if (!response.body) throw new Error('No response body received.');
-
-      const reader = response.body.getReader();
+      const reader = response.body?.getReader();
       const decoder = new TextDecoder();
-      let streamedText = '';
-      let detectedArtifact: LiveArtifact | null = null;
-
+      let fullResponseText = '';
       let buffer = '';
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
 
-        buffer += decoder.decode(value, { stream: true });
-<<<<<<< HEAD
-        const lines = buffer.split('\n\n');
-        buffer = lines.pop() || '';
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
 
-        for (const line of lines) {
-          if (line.startsWith('event: ')) {
-            continue;
-          }
-          if (line.startsWith('data: ')) {
-            const rawData = line.slice(6).trim();
-            if (!rawData) continue;
-=======
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
 
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed.startsWith(':')) continue;
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data: ')) continue;
+            const dataStr = trimmed.slice(6);
 
-          if (trimmed.startsWith('data: ')) {
-            const rawData = trimmed.slice(6).trim();
-            if (!rawData || rawData === '[DONE]') continue;
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             try {
-              const data = JSON.parse(rawData);
-              if (data.text) {
-                streamedText += data.text;
-                // Live update assistant message
+              const parsed = JSON.parse(dataStr);
+              if (parsed.text) {
+                fullResponseText += parsed.text;
                 setSessions(prev => prev.map(s => {
                   if (s.id === activeSessionId) {
                     return {
                       ...s,
-                      messages: s.messages.map(m => 
-                        m.id === assistantMsgId ? { ...m, content: streamedText } : m
-                      )
+                      messages: s.messages.map(m => {
+                        if (m.id === aiMessageId) {
+                          return { ...m, content: fullResponseText, isStreaming: true };
+                        }
+                        return m;
+                      })
                     };
                   }
                   return s;
                 }));
-              } else if (data.code && data.type) {
-                // Direct artifact event
-                detectedArtifact = {
-                  id: data.id || `art_${Date.now()}`,
-                  title: data.title || 'Live Application',
-                  type: data.type,
-                  code: data.code,
-                  language: data.language || 'html',
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString()
-                };
+              }
+
+              if (parsed.done) {
+                const detectedArtifact: LiveArtifact | undefined = parsed.artifact;
+                setSessions(prev => prev.map(s => {
+                  if (s.id === activeSessionId) {
+                    return {
+                      ...s,
+                      activeArtifact: detectedArtifact || s.activeArtifact,
+                      messages: s.messages.map(m => {
+                        if (m.id === aiMessageId) {
+                          return {
+                            ...m,
+                            content: fullResponseText,
+                            isStreaming: false,
+                            artifact: detectedArtifact
+                          };
+                        }
+                        return m;
+                      })
+                    };
+                  }
+                  return s;
+                }));
+
+                if (detectedArtifact) {
+                  setShowPreviewPanel(true);
+                }
               }
             } catch (e) {
-              console.error('SSE JSON parse error:', e);
+              // Ignore partial JSON chunks
             }
           }
         }
       }
 
-      // Check for code artifact in streamed response
-      if (!detectedArtifact) {
-        detectedArtifact = extractCodeArtifact(streamedText);
-      }
-
-      // Finalize message
+      // Finalize assistant message streaming state
       setSessions(prev => prev.map(s => {
         if (s.id === activeSessionId) {
-          const finalMessages = s.messages.map(m => 
-            m.id === assistantMsgId ? { 
-              ...m, 
-<<<<<<< HEAD
-              content: streamedText || ERROR_404_TEXT, 
-=======
-              content: streamedText || 'Hello! How can I assist you with building, coding, or reasoning today?', 
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-              isStreaming: false,
-              artifact: detectedArtifact || undefined
-            } : m
-          );
           return {
             ...s,
-            messages: finalMessages,
-            activeArtifact: detectedArtifact || s.activeArtifact
+            messages: s.messages.map(m => {
+              if (m.id === aiMessageId) {
+                return { ...m, isStreaming: false };
+              }
+              return m;
+            })
           };
         }
         return s;
       }));
 
-      if (detectedArtifact) {
-        setShowPreviewPanel(true);
-      }
-
-      // Sync user data to update upload counts
+      // Refresh user stats (uploads count)
       refreshUserData();
 
     } catch (err: any) {
-      if (err.name !== 'AbortError') {
+      if (err.name === 'AbortError') {
+        console.log('AI generation stopped by user.');
+      } else {
         console.error('Chat error:', err);
         setSessions(prev => prev.map(s => {
           if (s.id === activeSessionId) {
             return {
               ...s,
-              messages: s.messages.map(m => 
-                m.id === assistantMsgId ? { 
-                  ...m, 
-<<<<<<< HEAD
-                  content: err.message || ERROR_404_TEXT, 
-=======
-                  content: err.message || 'I encountered a brief connection issue. Please try sending your message again.', 
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-                  isStreaming: false 
-                } : m
-              )
+              messages: s.messages.map(m => {
+                if (m.id === aiMessageId) {
+                  return {
+                    ...m,
+                    content: m.content || `⚠️ Error: ${err.message || 'Failed to complete request. Please try again.'}`,
+                    isStreaming: false
+                  };
+                }
+                return m;
+              })
             };
           }
           return s;
@@ -594,22 +506,14 @@ export const App: React.FC = () => {
     }
   };
 
-  // Stop Generation
-  const handleStopGeneration = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      setIsGenerating(false);
-    }
-  };
-
-  // Modify current artifact
+  // Modify Artifact through chat instruction
   const handleModifyArtifact = (instruction: string) => {
-    handleSendMessage(instruction);
+    handleSendMessage(`Modify this project artifact: ${instruction}`);
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#212121] text-[#ECECEC] font-sans antialiased">
-      {/* ChatGPT Left Sidebar */}
+    <div className="flex h-screen w-screen overflow-hidden bg-[#171717] text-[#ECECEC] font-sans antialiased select-none">
+      {/* Left Sidebar */}
       <ChatSidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
@@ -617,10 +521,7 @@ export const App: React.FC = () => {
         onNewSession={handleNewSession}
         onDeleteSession={handleDeleteSession}
         onOpenSettings={() => setShowSettingsModal(true)}
-<<<<<<< HEAD
-=======
         onOpenAdmin={() => setShowAdminModal(true)}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         onOpenPricing={() => setShowPricingModal(true)}
         onOpenBugReport={() => setShowBugReportModal(true)}
         aiOnline={aiOnline}
@@ -632,82 +533,48 @@ export const App: React.FC = () => {
         onLogout={handleLogout}
       />
 
-      {/* Main Conversation & Builder Canvas Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full relative overflow-hidden bg-[#212121]">
-        {/* ChatGPT Minimal Top Navbar */}
-        <header className="h-14 px-4 bg-[#212121] border-b border-[#2F2F2F]/60 flex items-center justify-between shrink-0 z-20">
+      {/* Main App Workspace */}
+      <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-[#171717]">
+        {/* Top Navbar */}
+        <header className="h-14 border-b border-[#262626] px-4 flex items-center justify-between bg-[#171717] shrink-0 z-10">
           <div className="flex items-center gap-3">
-            {/* Sidebar toggle button */}
-            <button
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-xl transition-colors"
-              title={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-            >
-              {isSidebarOpen ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeft className="w-5 h-5" />}
-            </button>
-
-            {/* Model Badge */}
-            <div 
-              onClick={() => setShowPricingModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#2F2F2F] cursor-pointer transition-colors text-white font-semibold text-sm select-none"
-            >
-              <span className="flex items-center gap-1.5">
-                <span>Beldi AI</span>
-                {isOwner ? (
-                  <span className="text-[10px] font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded-md border border-rose-500/30 flex items-center gap-1">
-                    <Crown className="w-3 h-3" /> OWNER
-                  </span>
-                ) : isPremium ? (
-                  <span className="text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded-md border border-indigo-500/30 flex items-center gap-1">
-                    <Zap className="w-3 h-3 text-amber-400" /> PREMIUM
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-normal text-[#8E8E93] bg-[#2A2A2A] px-1.5 py-0.5 rounded-md border border-[#383838]">
-                    by Build X
-                  </span>
-                )}
+            {!isSidebarOpen && (
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                title="Open Sidebar"
+                className="p-2 text-[#A1A1AA] hover:text-white hover:bg-[#262626] rounded-xl transition-colors cursor-pointer"
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+            )}
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-sm text-white tracking-tight">
+                {activeSession.title || 'New chat'}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8E8E93]" />
+              <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 hidden sm:inline-block">
+                v3.2 Beast Mode
+              </span>
             </div>
           </div>
 
+          {/* Right Header Navigation & Actions */}
           <div className="flex items-center gap-2">
-            {/* Instagram Official Support Button */}
-            <a
-              href="https://instagram.com/build_x_official"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#2A2A2A] hover:bg-[#333333] text-[#ECECEC] border border-[#383838] transition-all"
-              title="Official Instagram Support & Upgrades"
-            >
-              <span>@build_x_official</span>
-              <ExternalLink className="w-3 h-3 text-indigo-400" />
-            </a>
-
-<<<<<<< HEAD
-=======
-            {/* Owner Admin Menu Quick Button */}
+            {/* Owner Admin Hub Button */}
             {isOwner && (
               <button
                 onClick={() => setShowAdminModal(true)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-900 to-amber-900 hover:from-rose-800 hover:to-amber-800 text-white border border-rose-500/40 flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
-                title="Open Owner Admin Control Hub"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
-                <span>Admin Hub</span>
+                <span className="hidden sm:inline">Admin Hub</span>
               </button>
             )}
 
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             {/* Upgrade Button */}
             {isFree && (
               <button
                 onClick={() => setShowPricingModal(true)}
-<<<<<<< HEAD
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-90 text-white flex items-center gap-1.5 transition-all shadow-sm"
-=======
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-90 text-white flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>Upgrade</span>
@@ -718,7 +585,7 @@ export const App: React.FC = () => {
             {activeSession.activeArtifact && (
               <button
                 onClick={() => setShowPreviewPanel(!showPreviewPanel)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   showPreviewPanel
                     ? 'bg-white text-black shadow-md'
                     : 'bg-[#2F2F2F] text-white hover:bg-[#383838]'
@@ -746,13 +613,13 @@ export const App: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => requireAuthPrompt('Log in to Beldi AI')}
-                  className="px-3.5 py-1.5 bg-[#2F2F2F] hover:bg-[#3E3E3E] text-white rounded-xl text-xs font-semibold transition-colors"
+                  className="px-3.5 py-1.5 bg-[#2F2F2F] hover:bg-[#3E3E3E] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Log in
                 </button>
                 <button
                   onClick={() => requireAuthPrompt('Sign up for Beldi AI')}
-                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-200 text-black rounded-xl text-xs font-semibold transition-all shadow-md"
+                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-200 text-black rounded-xl text-xs font-semibold transition-all shadow-md cursor-pointer"
                 >
                   Sign up
                 </button>
@@ -770,7 +637,7 @@ export const App: React.FC = () => {
             </div>
             <button
               onClick={() => requireAuthPrompt('Sign in to Beldi AI')}
-              className="text-white hover:underline font-semibold text-xs"
+              className="text-white hover:underline font-semibold text-xs cursor-pointer"
             >
               Sign In Now &rarr;
             </button>
@@ -789,19 +656,6 @@ export const App: React.FC = () => {
                 />
               ) : (
                 <div className="pb-6">
-<<<<<<< HEAD
-                  {activeSession.messages.map((message) => (
-                    <ChatMessageItem
-                      key={message.id}
-                      message={message}
-                      onOpenArtifact={(art) => {
-                        setSessions(prev => prev.map(s => s.id === activeSessionId ? { ...s, activeArtifact: art } : s));
-                        setShowPreviewPanel(true);
-                      }}
-                      activeArtifactId={activeSession.activeArtifact?.id}
-                    />
-                  ))}
-=======
                   {activeSession.messages.map((message, idx) => {
                     const prevMsg = idx > 0 ? activeSession.messages[idx - 1] : null;
                     const userPrompt = prevMsg && prevMsg.sender === 'user' ? prevMsg.content : '';
@@ -820,7 +674,6 @@ export const App: React.FC = () => {
                       />
                     );
                   })}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   <div ref={messagesEndRef} />
                 </div>
               )}
@@ -836,11 +689,8 @@ export const App: React.FC = () => {
               currentUser={currentUser}
               onOpenPricing={() => setShowPricingModal(true)}
               onOpenSettings={() => setShowSettingsModal(true)}
-<<<<<<< HEAD
               customModel={customModel}
               hasCustomKey={!!customApiKey}
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             />
           </div>
 
@@ -851,11 +701,8 @@ export const App: React.FC = () => {
               onClose={() => setShowPreviewPanel(false)}
               onModifyArtifact={handleModifyArtifact}
               isGenerating={isGenerating}
-<<<<<<< HEAD
-=======
               currentUser={currentUser}
               onOpenPricing={() => setShowPricingModal(true)}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             />
           )}
         </div>
@@ -882,25 +729,19 @@ export const App: React.FC = () => {
             setShowSettingsModal(false);
             setShowPricingModal(true);
           }}
-<<<<<<< HEAD
-=======
           onOpenAdmin={() => {
             setShowSettingsModal(false);
             setShowAdminModal(true);
           }}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           onOpenBugReport={() => {
             setShowSettingsModal(false);
             setShowBugReportModal(true);
           }}
           onClearAllConversations={handleClearAllConversations}
-<<<<<<< HEAD
           customApiKey={customApiKey}
           onSaveCustomApiKey={handleSaveCustomApiKey}
           customModel={customModel}
           customBaseUrl={customBaseUrl}
-=======
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         />
       )}
 
@@ -917,8 +758,6 @@ export const App: React.FC = () => {
         onClose={() => setShowBugReportModal(false)}
         currentUser={currentUser}
       />
-<<<<<<< HEAD
-=======
 
       {/* Owner Admin Management Modal */}
       <AdminModal
@@ -927,7 +766,6 @@ export const App: React.FC = () => {
         currentUser={currentUser}
         onUserUpdated={refreshUserData}
       />
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     </div>
   );
 };
