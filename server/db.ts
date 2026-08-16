@@ -16,7 +16,16 @@ export async function getDb(): Promise<Database> {
   if (fs.existsSync(DB_FILE)) {
     try {
       const fileBuffer = fs.readFileSync(DB_FILE);
+<<<<<<< HEAD
       db = new SQL.Database(fileBuffer);
+=======
+      if (fileBuffer.length > 0) {
+        db = new SQL.Database(fileBuffer);
+      } else {
+        console.log('[SQLite] Empty or 0-byte database file found, initializing fresh database...');
+        db = new SQL.Database();
+      }
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     } catch (e) {
       console.error('Error reading existing sqlite file, creating fresh DB:', e);
       db = new SQL.Database();
@@ -93,6 +102,18 @@ export async function getDb(): Promise<Database> {
     // Column already exists
   }
 
+<<<<<<< HEAD
+=======
+  // Ensure default owner accounts are upgraded to 'owner' role in the database
+  try {
+    for (const ownerEmail of DEFAULT_OWNER_EMAILS) {
+      db.run(`UPDATE users SET role = 'owner' WHERE LOWER(email) = ?`, [ownerEmail.toLowerCase().trim()]);
+    }
+  } catch (err) {
+    // Ignore if table empty
+  }
+
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   persistDb();
   return db;
 }
@@ -115,14 +136,32 @@ function hashPassword(password: string): string {
   return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
 }
 
+<<<<<<< HEAD
 // Format user role safely (maps legacy 'user' to 'free')
 function normalizeRole(role?: string): 'free' | 'premium' | 'owner' | 'developer' {
+=======
+export const DEFAULT_OWNER_EMAILS = [
+  'shoaib03018550911@gmail.com',
+  'abdullah8865584@gmail.com'
+];
+
+export function isDefaultOwnerEmail(email?: string): boolean {
+  if (!email) return false;
+  const normalized = email.toLowerCase().trim();
+  return DEFAULT_OWNER_EMAILS.includes(normalized);
+}
+
+// Format user role safely (maps legacy 'user' to 'free')
+function normalizeRole(role?: string, email?: string): 'free' | 'premium' | 'owner' | 'developer' {
+  if (isDefaultOwnerEmail(email)) return 'owner';
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   if (role === 'owner') return 'owner';
   if (role === 'premium') return 'premium';
   if (role === 'developer') return 'developer';
   return 'free';
 }
 
+<<<<<<< HEAD
 // User methods
 export async function createUser(email: string, password: string, name: string) {
   const database = await getDb();
@@ -138,35 +177,99 @@ export async function createUser(email: string, password: string, name: string) 
   database.run(
     `INSERT INTO users (id, email, password_hash, name, role, uploads_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [id, email.toLowerCase().trim(), password_hash, name.trim(), 'free', 0, created_at]
+=======
+// Check if an email is already registered
+export async function checkEmailExists(email: string): Promise<boolean> {
+  if (!email || !email.trim()) return false;
+  const database = await getDb();
+  const normalized = email.toLowerCase().trim();
+  const stmt = database.prepare(`SELECT id FROM users WHERE email = :email LIMIT 1`);
+  stmt.bind({ ':email': normalized });
+  const hasRow = stmt.step();
+  stmt.free();
+  return hasRow;
+}
+
+// User methods
+export async function createUser(email: string, password: string, name: string) {
+  const normalized = email.toLowerCase().trim();
+  const emailInUse = await checkEmailExists(normalized);
+  if (emailInUse) {
+    throw new Error('An account with this email already exists. Please log in or use a different email.');
+  }
+
+  const database = await getDb();
+  const id = `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const password_hash = hashPassword(password);
+  const created_at = new Date().toISOString();
+  const initialRole = isDefaultOwnerEmail(normalized) ? 'owner' : 'free';
+
+  database.run(
+    `INSERT INTO users (id, email, password_hash, name, role, uploads_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [id, normalized, password_hash, name.trim(), initialRole, 0, created_at]
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   );
   persistDb();
 
   return {
     id,
+<<<<<<< HEAD
     email: email.toLowerCase().trim(),
     name: name.trim(),
     role: 'free',
     uploadsCount: 0,
     maxUploads: 10,
+=======
+    email: normalized,
+    name: name.trim(),
+    role: initialRole,
+    uploadsCount: 0,
+    maxUploads: initialRole === 'owner' ? 999999 : 10,
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     createdAt: created_at
   };
 }
 
 export async function verifyUser(email: string, password: string) {
   const database = await getDb();
+<<<<<<< HEAD
   const password_hash = hashPassword(password);
   
   const stmt = database.prepare(`SELECT id, email, name, role, uploads_count, created_at FROM users WHERE email = :email AND password_hash = :hash`);
   stmt.bind({ ':email': email.toLowerCase().trim(), ':hash': password_hash });
+=======
+  const normalized = email.toLowerCase().trim();
+  const password_hash = hashPassword(password);
+  
+  const stmt = database.prepare(`SELECT id, email, name, role, uploads_count, created_at FROM users WHERE email = :email AND password_hash = :hash`);
+  stmt.bind({ ':email': normalized, ':hash': password_hash });
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
   if (stmt.step()) {
     const row = stmt.getAsObject();
     stmt.free();
+<<<<<<< HEAD
     const role = normalizeRole(row.role as string);
     const uploadsCount = Number(row.uploads_count || 0);
     return {
       id: row.id as string,
       email: row.email as string,
+=======
+    const userEmail = (row.email as string || '').toLowerCase().trim();
+    let role = normalizeRole(row.role as string, userEmail);
+
+    // If this is a default owner email, ensure DB record stays owner
+    if (isDefaultOwnerEmail(userEmail) && row.role !== 'owner') {
+      database.run(`UPDATE users SET role = 'owner' WHERE id = ?`, [row.id as string]);
+      persistDb();
+      role = 'owner';
+    }
+
+    const uploadsCount = Number(row.uploads_count || 0);
+    return {
+      id: row.id as string,
+      email: userEmail,
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
       name: row.name as string,
       role,
       uploadsCount,
@@ -186,11 +289,27 @@ export async function getUserById(id: string) {
   if (stmt.step()) {
     const row = stmt.getAsObject();
     stmt.free();
+<<<<<<< HEAD
     const role = normalizeRole(row.role as string);
     const uploadsCount = Number(row.uploads_count || 0);
     return {
       id: row.id as string,
       email: row.email as string,
+=======
+    const userEmail = (row.email as string || '').toLowerCase().trim();
+    let role = normalizeRole(row.role as string, userEmail);
+
+    if (isDefaultOwnerEmail(userEmail) && row.role !== 'owner') {
+      database.run(`UPDATE users SET role = 'owner' WHERE id = ?`, [row.id as string]);
+      persistDb();
+      role = 'owner';
+    }
+
+    const uploadsCount = Number(row.uploads_count || 0);
+    return {
+      id: row.id as string,
+      email: userEmail,
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
       name: row.name as string,
       role,
       uploadsCount,
@@ -202,6 +321,64 @@ export async function getUserById(id: string) {
   return null;
 }
 
+<<<<<<< HEAD
+=======
+// Admin: Get all users
+export async function getAllUsers() {
+  const database = await getDb();
+  const res = database.exec(`SELECT id, email, name, role, uploads_count, created_at FROM users ORDER BY created_at DESC`);
+  if (!res || res.length === 0) return [];
+
+  const cols = res[0].columns;
+  return res[0].values.map((row: any[]) => {
+    const obj: any = {};
+    cols.forEach((c, idx) => {
+      obj[c] = row[idx];
+    });
+    const email = (obj.email || '').toLowerCase().trim();
+    const role = normalizeRole(obj.role, email);
+    return {
+      id: obj.id,
+      email,
+      name: obj.name,
+      role,
+      uploadsCount: Number(obj.uploads_count || 0),
+      createdAt: obj.created_at
+    };
+  });
+}
+
+// Admin: Update user role by id or email
+export async function updateUserRole(identifier: string, newRole: 'free' | 'premium' | 'owner' | 'developer') {
+  const database = await getDb();
+  const normalized = identifier.toLowerCase().trim();
+  const validRole = normalizeRole(newRole);
+
+  database.run(
+    `UPDATE users SET role = ? WHERE id = ? OR LOWER(email) = ?`,
+    [validRole, identifier, normalized]
+  );
+  persistDb();
+
+  const stmt = database.prepare(`SELECT id, email, name, role, uploads_count, created_at FROM users WHERE id = :id OR LOWER(email) = :email LIMIT 1`);
+  stmt.bind({ ':id': identifier, ':email': normalized });
+  if (stmt.step()) {
+    const row = stmt.getAsObject();
+    stmt.free();
+    return {
+      id: row.id as string,
+      email: row.email as string,
+      name: row.name as string,
+      role: normalizeRole(row.role as string, row.email as string),
+      uploadsCount: Number(row.uploads_count || 0),
+      createdAt: row.created_at as string
+    };
+  }
+  stmt.free();
+  return null;
+}
+
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 // Increment user uploads count
 export async function incrementUserUploads(userId: string, count: number = 1): Promise<number> {
   const database = await getDb();

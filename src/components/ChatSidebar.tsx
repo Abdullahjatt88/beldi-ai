@@ -3,7 +3,11 @@ import {
   Plus, MessageSquare, Trash2, Search, Sparkles, 
   Settings, Layers, ChevronRight, User, LogIn, LogOut,
   SquarePen, PanelLeftClose, PanelLeft, Crown, Zap, Bug,
+<<<<<<< HEAD
   ExternalLink, MessageSquareText
+=======
+  ExternalLink, MessageSquareText, GitBranch, ShieldCheck
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 } from 'lucide-react';
 import { ChatSession, User as UserType } from '../types';
 import { Logo } from './Logo';
@@ -15,6 +19,10 @@ interface ChatSidebarProps {
   onNewSession: () => void;
   onDeleteSession: (id: string, e: React.MouseEvent) => void;
   onOpenSettings: () => void;
+<<<<<<< HEAD
+=======
+  onOpenAdmin?: () => void;
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   onOpenPricing: () => void;
   onOpenBugReport: () => void;
   aiOnline: boolean;
@@ -33,6 +41,10 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   onNewSession,
   onDeleteSession,
   onOpenSettings,
+<<<<<<< HEAD
+=======
+  onOpenAdmin,
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   onOpenPricing,
   onOpenBugReport,
   aiOnline,
@@ -180,7 +192,11 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           {isFree ? (
             <button
               onClick={onOpenPricing}
+<<<<<<< HEAD
               className="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-950/60 to-[#212124] border border-indigo-500/30 hover:border-indigo-500/60 text-left flex items-center justify-between text-xs text-white transition-all group"
+=======
+              className="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-950/60 to-[#212124] border border-indigo-500/30 hover:border-indigo-500/60 text-left flex items-center justify-between text-xs text-white transition-all group cursor-pointer"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             >
               <div className="flex items-center gap-2">
                 <Zap className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform" />
@@ -191,12 +207,17 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-[#71717A]" />
             </button>
+<<<<<<< HEAD
           ) : isPremium ? (
+=======
+          ) : (
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             <div className="py-1.5 px-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between text-xs text-indigo-300">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="font-bold text-[11px]">PREMIUM ACTIVE</span>
               </div>
+<<<<<<< HEAD
               <span className="text-[9px] text-indigo-400">Unlimited</span>
             </div>
           ) : (
@@ -206,6 +227,9 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 <span className="font-bold text-[11px]">OWNER RANK</span>
               </div>
               <span className="text-[9px] text-rose-400">Uncensored</span>
+=======
+              <span className="text-[9px] text-indigo-400 font-mono">Unlimited</span>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             </div>
           )}
 

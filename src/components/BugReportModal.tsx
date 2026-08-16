@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { 
   X, Bug, MessageSquareText, ExternalLink, 
+<<<<<<< HEAD
   Copy, CheckCheck, ShieldAlert, Sparkles, Send
+=======
+  Copy, CheckCheck, ShieldAlert, Sparkles, Send,
+  ArrowLeft
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 } from 'lucide-react';
 import { User } from '../types';
 
@@ -42,18 +47,38 @@ Description: ${bugDescription || 'No description provided'}`;
         {/* Header */}
         <div className="px-6 py-5 border-b border-[#2F2F2F] bg-[#171717] flex items-center justify-between">
           <div className="flex items-center gap-3">
+<<<<<<< HEAD
+=======
+            <button
+              onClick={onClose}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F] hover:border-[#3F3F3F]"
+              title="Back to Chat"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="font-medium">Back</span>
+            </button>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             <div className="p-2 bg-rose-500/10 text-rose-400 rounded-xl border border-rose-500/20">
               <Bug className="w-4 h-4" />
             </div>
             <div>
+<<<<<<< HEAD
               <h2 className="text-base font-bold text-white">Report a Bug / Get Support</h2>
+=======
+              <h2 className="text-base font-bold text-white">Report a Bug / Support</h2>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               <p className="text-xs text-[#8E8E93]">Official Instagram Support Team</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
+<<<<<<< HEAD
             className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
+=======
+            className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer"
+            title="Close"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-4 h-4" />
           </button>
@@ -101,6 +126,7 @@ Description: ${bugDescription || 'No description provided'}`;
           </div>
 
           {/* Direct Link to Instagram */}
+<<<<<<< HEAD
           <a
             href="https://instagram.com/build_x_official"
             target="_blank"
@@ -111,6 +137,28 @@ Description: ${bugDescription || 'No description provided'}`;
             <span>Open Instagram @build_x_official to Report</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
+=======
+          <div className="space-y-2">
+            <a
+              href="https://instagram.com/build_x_official"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:opacity-90 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Open Instagram @build_x_official to Report</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 bg-[#171717] hover:bg-[#262626] text-[#A1A1AA] hover:text-white rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#2F2F2F]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Chat</span>
+            </button>
+          </div>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         </div>
       </div>
     </div>

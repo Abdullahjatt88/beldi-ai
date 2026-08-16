@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { 
   Copy, Check, Sparkles, ExternalLink, Code2, 
   ThumbsUp, ThumbsDown, RotateCw, MonitorPlay, Terminal,
+<<<<<<< HEAD
   FileText, Image as ImageIcon, Crown, Shield
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -12,18 +13,53 @@ interface ChatMessageItemProps {
   message: ChatMessage;
   onOpenArtifact: (artifact: LiveArtifact) => void;
   activeArtifactId?: string;
+=======
+  FileText, Image as ImageIcon, Crown, Shield, Download, Archive, Lock
+} from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import { ChatMessage, LiveArtifact, FileAttachment, User } from '../types';
+import { Logo } from './Logo';
+import { ThinkingIndicator } from './ThinkingIndicator';
+import { exportProjectZip } from '../utils/zipExport';
+
+interface ChatMessageItemProps {
+  message: ChatMessage;
+  userPrompt?: string;
+  onOpenArtifact: (artifact: LiveArtifact) => void;
+  activeArtifactId?: string;
+  currentUser?: User | null;
+  onOpenPricing?: () => void;
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }
 
 export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
   message,
+<<<<<<< HEAD
   onOpenArtifact,
   activeArtifactId
+=======
+  userPrompt = '',
+  onOpenArtifact,
+  activeArtifactId,
+  currentUser,
+  onOpenPricing
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+<<<<<<< HEAD
 
   const isUser = message.sender === 'user';
+=======
+  const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
+  const [zipMessage, setZipMessage] = useState<string | null>(null);
+
+  const isUser = message.sender === 'user';
+  const isPremiumOrOwner = currentUser?.role === 'premium' || 
+                           currentUser?.role === 'owner' || 
+                           currentUser?.role === 'developer';
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content);
@@ -31,6 +67,35 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+<<<<<<< HEAD
+=======
+  const handleZipDownload = async (artifact: LiveArtifact) => {
+    if (!isPremiumOrOwner) {
+      if (onOpenPricing) onOpenPricing();
+      return;
+    }
+
+    setIsExportingZip(true);
+    setZipMessage(null);
+    try {
+      const res = await exportProjectZip({
+        artifact,
+        currentUser,
+        onRequireUpgrade: onOpenPricing
+      });
+      if (!res.success && res.message) {
+        setZipMessage(res.message);
+        setTimeout(() => setZipMessage(null), 4000);
+      }
+    } catch (err: any) {
+      setZipMessage('Failed to create ZIP package.');
+      setTimeout(() => setZipMessage(null), 4000);
+    } finally {
+      setIsExportingZip(false);
+    }
+  };
+
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   return (
     <div className={`w-full py-4 sm:py-6 ${isUser ? 'bg-transparent' : 'bg-[#171717]/40 border-y border-[#1F1F1F]/40'}`}>
       <div className="max-w-3xl mx-auto px-4 flex gap-4">
@@ -97,6 +162,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             </div>
           )}
 
+<<<<<<< HEAD
           {/* Text Content */}
           <div className="text-[14px] sm:text-[15px] leading-relaxed text-[#ECECEC] font-sans break-words space-y-3">
             {isUser ? (
@@ -147,6 +213,74 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
           </div>
 
           {/* Interactive Live Artifact / Canvas Card */}
+=======
+          {/* Assistant Thinking / Cooking Animation (ChatGPT 3-Balls Indicator) */}
+          {!isUser && message.isStreaming && !message.content && (
+            <ThinkingIndicator userPrompt={userPrompt} />
+          )}
+
+          {/* Text Content */}
+          {message.content ? (
+            <div className="text-[14px] sm:text-[15px] leading-relaxed text-[#ECECEC] font-sans break-words space-y-3">
+              {isUser ? (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              ) : (
+                <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#1E1E1E] prose-pre:border prose-pre:border-[#2F2F2F] prose-pre:rounded-2xl prose-code:font-mono prose-code:text-indigo-300">
+                  <ReactMarkdown
+                    components={{
+                      code({ node, inline, className, children, ...props }: any) {
+                        const match = /language-(\w+)/.exec(className || '');
+                        const codeText = String(children).replace(/\n$/, '');
+
+                        if (!inline && match) {
+                          return (
+                            <div className="my-3 rounded-2xl overflow-hidden border border-[#2F2F2F] bg-[#1E1E1E]">
+                              <div className="px-4 py-2 bg-[#262626] border-b border-[#2F2F2F] flex items-center justify-between text-xs text-[#A1A1AA]">
+                                <span className="font-mono font-medium text-[11px] uppercase tracking-wider text-indigo-400">
+                                  {match[1]}
+                                </span>
+                                <button
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(codeText);
+                                  }}
+                                  className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <Copy className="w-3.5 h-3.5" />
+                                  <span className="text-[11px]">Copy code</span>
+                                </button>
+                              </div>
+                              <pre className="p-4 overflow-x-auto text-[13px] font-mono text-[#E4E4E7] leading-normal">
+                                <code>{children}</code>
+                              </pre>
+                            </div>
+                          );
+                        }
+                        return (
+                          <code className="px-1.5 py-0.5 rounded-md bg-[#2A2A2A] text-indigo-300 text-[13px] font-mono" {...props}>
+                            {children}
+                          </code>
+                        );
+                      }
+                    }}
+                  >
+                    {message.content}
+                  </ReactMarkdown>
+
+                  {/* Active Streaming 3-balls indicator */}
+                  {message.isStreaming && (
+                    <div className="flex items-center gap-1.5 pt-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-300 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* Interactive Live Artifact / Canvas Card with ZIP Export */}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           {message.artifact && (
             <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-indigo-950/40 via-[#1C1C24] to-[#18181B] border border-indigo-500/30 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -165,6 +299,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                   <p className="text-[11px] text-[#A1A1AA] mt-0.5">
                     Live interactive single-file application ready for execution & test.
                   </p>
+<<<<<<< HEAD
                 </div>
               </div>
 
@@ -175,6 +310,48 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                 <MonitorPlay className="w-3.5 h-3.5" />
                 <span>Open Live Canvas</span>
               </button>
+=======
+                  {zipMessage && (
+                    <p className="text-[10px] text-amber-400 font-mono mt-1">
+                      {zipMessage}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {/* Download ZIP Button (Gated for Premium/Owner) */}
+                <button
+                  onClick={() => handleZipDownload(message.artifact!)}
+                  disabled={isExportingZip}
+                  className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md cursor-pointer ${
+                    isPremiumOrOwner 
+                      ? 'bg-[#212124] hover:bg-[#2A2A2E] text-amber-300 border border-amber-500/30' 
+                      : 'bg-[#1C1C1F] hover:bg-neutral-800 text-neutral-400 border border-neutral-700'
+                  }`}
+                  title={isPremiumOrOwner ? 'Download complete project ZIP bundle' : 'ZIP Bundle Download is a Premium Feature'}
+                >
+                  {isPremiumOrOwner ? (
+                    <Archive className="w-3.5 h-3.5 text-amber-400" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5 text-amber-400/80" />
+                  )}
+                  <span>{isExportingZip ? 'Packaging...' : 'Download ZIP'}</span>
+                  {!isPremiumOrOwner && (
+                    <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1 py-0.2 rounded font-mono font-bold">PRO</span>
+                  )}
+                </button>
+
+                {/* Open Canvas */}
+                <button
+                  onClick={() => onOpenArtifact(message.artifact!)}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-600/30 cursor-pointer"
+                >
+                  <MonitorPlay className="w-3.5 h-3.5" />
+                  <span>Open Canvas</span>
+                </button>
+              </div>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             </div>
           )}
 
@@ -184,14 +361,22 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
               <button
                 onClick={handleCopy}
                 title="Copy response"
+<<<<<<< HEAD
                 className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
+=======
+                className="p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
               <button
                 onClick={() => setFeedback(feedback === 'liked' ? null : 'liked')}
                 title="Good response"
+<<<<<<< HEAD
                 className={`p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors ${
+=======
+                className={`p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer ${
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   feedback === 'liked' ? 'text-emerald-400' : ''
                 }`}
               >
@@ -200,7 +385,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
               <button
                 onClick={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
                 title="Bad response"
+<<<<<<< HEAD
                 className={`p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors ${
+=======
+                className={`p-1.5 hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer ${
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   feedback === 'disliked' ? 'text-rose-400' : ''
                 }`}
               >

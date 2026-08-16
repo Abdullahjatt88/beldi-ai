@@ -16,6 +16,10 @@ import { SettingsModal } from './components/SettingsModal';
 import { AuthModal } from './components/AuthModal';
 import { PricingModal } from './components/PricingModal';
 import { BugReportModal } from './components/BugReportModal';
+<<<<<<< HEAD
+=======
+import { AdminModal } from './components/AdminModal';
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
 export const App: React.FC = () => {
   // Current User State
@@ -46,6 +50,10 @@ export const App: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [showPreviewPanel, setShowPreviewPanel] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+<<<<<<< HEAD
+=======
+  const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [showPricingModal, setShowPricingModal] = useState<boolean>(false);
   const [showBugReportModal, setShowBugReportModal] = useState<boolean>(false);
@@ -54,6 +62,7 @@ export const App: React.FC = () => {
   const [aiOnline, setAiOnline] = useState<boolean>(true);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
+<<<<<<< HEAD
   // Custom API Key & Model settings state (persisted locally)
   const [customApiKey, setCustomApiKey] = useState<string>(() => {
     return localStorage.getItem('beldi_custom_api_key') || '';
@@ -77,6 +86,14 @@ export const App: React.FC = () => {
     if (model) localStorage.setItem('beldi_custom_model', model);
     if (baseUrl) localStorage.setItem('beldi_custom_base_url', baseUrl);
   };
+=======
+  // Clear any legacy client-side keys so server configuration is always purely used
+  useEffect(() => {
+    localStorage.removeItem('beldi_custom_api_key');
+    localStorage.removeItem('beldi_custom_model');
+    localStorage.removeItem('beldi_custom_base_url');
+  }, []);
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -386,13 +403,17 @@ export const App: React.FC = () => {
     setIsGenerating(true);
     abortControllerRef.current = new AbortController();
 
+<<<<<<< HEAD
     const ERROR_404_TEXT = 'Error 404: If you are a developer then fix it, or if you are a user then report it to our Instagram @build_x_official.';
 
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     try {
       const headers: Record<string, string> = { 
         'Content-Type': 'application/json',
         'x-user-id': currentUser.id
       };
+<<<<<<< HEAD
       if (customApiKey) {
         headers['x-custom-api-key'] = customApiKey;
       }
@@ -402,6 +423,8 @@ export const App: React.FC = () => {
       if (customModel) {
         headers['x-custom-model'] = customModel;
       }
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -413,10 +436,14 @@ export const App: React.FC = () => {
             content: m.content
           })),
           sessionId: activeSessionId,
+<<<<<<< HEAD
           attachments,
           customApiKey: customApiKey || undefined,
           customBaseUrl: customBaseUrl || undefined,
           customModel: customModel || undefined
+=======
+          attachments
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         })
       });
 
@@ -444,6 +471,7 @@ export const App: React.FC = () => {
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
+<<<<<<< HEAD
         const lines = buffer.split('\n\n');
         buffer = lines.pop() || '';
 
@@ -454,6 +482,18 @@ export const App: React.FC = () => {
           if (line.startsWith('data: ')) {
             const rawData = line.slice(6).trim();
             if (!rawData) continue;
+=======
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith(':')) continue;
+
+          if (trimmed.startsWith('data: ')) {
+            const rawData = trimmed.slice(6).trim();
+            if (!rawData || rawData === '[DONE]') continue;
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             try {
               const data = JSON.parse(rawData);
               if (data.text) {
@@ -500,7 +540,11 @@ export const App: React.FC = () => {
           const finalMessages = s.messages.map(m => 
             m.id === assistantMsgId ? { 
               ...m, 
+<<<<<<< HEAD
               content: streamedText || ERROR_404_TEXT, 
+=======
+              content: streamedText || 'Hello! How can I assist you with building, coding, or reasoning today?', 
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               isStreaming: false,
               artifact: detectedArtifact || undefined
             } : m
@@ -531,7 +575,11 @@ export const App: React.FC = () => {
               messages: s.messages.map(m => 
                 m.id === assistantMsgId ? { 
                   ...m, 
+<<<<<<< HEAD
                   content: err.message || ERROR_404_TEXT, 
+=======
+                  content: err.message || 'I encountered a brief connection issue. Please try sending your message again.', 
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   isStreaming: false 
                 } : m
               )
@@ -569,6 +617,10 @@ export const App: React.FC = () => {
         onNewSession={handleNewSession}
         onDeleteSession={handleDeleteSession}
         onOpenSettings={() => setShowSettingsModal(true)}
+<<<<<<< HEAD
+=======
+        onOpenAdmin={() => setShowAdminModal(true)}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         onOpenPricing={() => setShowPricingModal(true)}
         onOpenBugReport={() => setShowBugReportModal(true)}
         aiOnline={aiOnline}
@@ -632,11 +684,30 @@ export const App: React.FC = () => {
               <ExternalLink className="w-3 h-3 text-indigo-400" />
             </a>
 
+<<<<<<< HEAD
+=======
+            {/* Owner Admin Menu Quick Button */}
+            {isOwner && (
+              <button
+                onClick={() => setShowAdminModal(true)}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-900 to-amber-900 hover:from-rose-800 hover:to-amber-800 text-white border border-rose-500/40 flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
+                title="Open Owner Admin Control Hub"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
+                <span>Admin Hub</span>
+              </button>
+            )}
+
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             {/* Upgrade Button */}
             {isFree && (
               <button
                 onClick={() => setShowPricingModal(true)}
+<<<<<<< HEAD
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-90 text-white flex items-center gap-1.5 transition-all shadow-sm"
+=======
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-90 text-white flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>Upgrade</span>
@@ -718,6 +789,7 @@ export const App: React.FC = () => {
                 />
               ) : (
                 <div className="pb-6">
+<<<<<<< HEAD
                   {activeSession.messages.map((message) => (
                     <ChatMessageItem
                       key={message.id}
@@ -729,6 +801,26 @@ export const App: React.FC = () => {
                       activeArtifactId={activeSession.activeArtifact?.id}
                     />
                   ))}
+=======
+                  {activeSession.messages.map((message, idx) => {
+                    const prevMsg = idx > 0 ? activeSession.messages[idx - 1] : null;
+                    const userPrompt = prevMsg && prevMsg.sender === 'user' ? prevMsg.content : '';
+                    return (
+                      <ChatMessageItem
+                        key={message.id}
+                        message={message}
+                        userPrompt={userPrompt}
+                        onOpenArtifact={(art) => {
+                          setSessions(prev => prev.map(s => s.id === activeSessionId ? { ...s, activeArtifact: art } : s));
+                          setShowPreviewPanel(true);
+                        }}
+                        activeArtifactId={activeSession.activeArtifact?.id}
+                        currentUser={currentUser}
+                        onOpenPricing={() => setShowPricingModal(true)}
+                      />
+                    );
+                  })}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   <div ref={messagesEndRef} />
                 </div>
               )}
@@ -744,8 +836,11 @@ export const App: React.FC = () => {
               currentUser={currentUser}
               onOpenPricing={() => setShowPricingModal(true)}
               onOpenSettings={() => setShowSettingsModal(true)}
+<<<<<<< HEAD
               customModel={customModel}
               hasCustomKey={!!customApiKey}
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             />
           </div>
 
@@ -756,6 +851,11 @@ export const App: React.FC = () => {
               onClose={() => setShowPreviewPanel(false)}
               onModifyArtifact={handleModifyArtifact}
               isGenerating={isGenerating}
+<<<<<<< HEAD
+=======
+              currentUser={currentUser}
+              onOpenPricing={() => setShowPricingModal(true)}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             />
           )}
         </div>
@@ -782,15 +882,25 @@ export const App: React.FC = () => {
             setShowSettingsModal(false);
             setShowPricingModal(true);
           }}
+<<<<<<< HEAD
+=======
+          onOpenAdmin={() => {
+            setShowSettingsModal(false);
+            setShowAdminModal(true);
+          }}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           onOpenBugReport={() => {
             setShowSettingsModal(false);
             setShowBugReportModal(true);
           }}
           onClearAllConversations={handleClearAllConversations}
+<<<<<<< HEAD
           customApiKey={customApiKey}
           onSaveCustomApiKey={handleSaveCustomApiKey}
           customModel={customModel}
           customBaseUrl={customBaseUrl}
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         />
       )}
 
@@ -807,6 +917,17 @@ export const App: React.FC = () => {
         onClose={() => setShowBugReportModal(false)}
         currentUser={currentUser}
       />
+<<<<<<< HEAD
+=======
+
+      {/* Owner Admin Management Modal */}
+      <AdminModal
+        isOpen={showAdminModal}
+        onClose={() => setShowAdminModal(false)}
+        currentUser={currentUser}
+        onUserUpdated={refreshUserData}
+      />
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
     </div>
   );
 };

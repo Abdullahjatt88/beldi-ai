@@ -4,7 +4,12 @@ import {
   Sparkles, User, LogOut, Globe, Moon, 
   Crown, Zap, HardDrive, Trash2, Database,
   Copy, CheckCheck, ExternalLink, Bug, MessageSquareText,
+<<<<<<< HEAD
   AlertTriangle, MessagesSquare, Key, Cpu, Eye, EyeOff
+=======
+  AlertTriangle, MessagesSquare, Key, Cpu, Eye, EyeOff,
+  GitBranch, GitCommit, UploadCloud, RefreshCw, ArrowLeft
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 } from 'lucide-react';
 import { User as UserType } from '../types';
 
@@ -15,12 +20,18 @@ interface SettingsModalProps {
   onOpenAuth: () => void;
   onLogout: () => void;
   onOpenPricing: () => void;
+<<<<<<< HEAD
   onOpenBugReport: () => void;
   onClearAllConversations?: () => Promise<void> | void;
   customApiKey?: string;
   onSaveCustomApiKey?: (key: string, model: string, baseUrl: string) => void;
   customModel?: string;
   customBaseUrl?: string;
+=======
+  onOpenAdmin?: () => void;
+  onOpenBugReport: () => void;
+  onClearAllConversations?: () => Promise<void> | void;
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -30,12 +41,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenAuth,
   onLogout,
   onOpenPricing,
+<<<<<<< HEAD
   onOpenBugReport,
   onClearAllConversations,
   customApiKey = '',
   onSaveCustomApiKey,
   customModel = 'nvidia/llama-3.1-nemotron-70b-instruct',
   customBaseUrl = 'https://openrouter.ai/api/v1'
+=======
+  onOpenAdmin,
+  onOpenBugReport,
+  onClearAllConversations
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }) => {
   const [storageStats, setStorageStats] = useState<any>(null);
   const [isCleaning, setIsCleaning] = useState(false);
@@ -45,12 +62,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [clearSuccessMessage, setClearSuccessMessage] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
 
+<<<<<<< HEAD
   // API Key & Model state
   const [apiKeyInput, setApiKeyInput] = useState(customApiKey);
   const [modelInput, setModelInput] = useState(customModel);
   const [baseUrlInput, setBaseUrlInput] = useState(customBaseUrl);
   const [showKeyPassword, setShowKeyPassword] = useState(false);
   const [keySavedMessage, setKeySavedMessage] = useState<string | null>(null);
+=======
+  // GitHub Auto-Push State
+  const [gitStatus, setGitStatus] = useState<any>(null);
+  const [isPushingGit, setIsPushingGit] = useState(false);
+  const [gitMessage, setGitMessage] = useState<string | null>(null);
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
   const isOwner = currentUser?.role === 'owner';
   const isPremium = currentUser?.role === 'premium';
@@ -58,8 +82,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     fetchStorageStats();
+<<<<<<< HEAD
   }, []);
 
+=======
+    fetchGitStatus();
+  }, []);
+
+  const fetchGitStatus = () => {
+    fetch('/api/github/status')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.status) {
+          setGitStatus(data.status);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleManualGitPush = async () => {
+    setIsPushingGit(true);
+    setGitMessage(null);
+    try {
+      const res = await fetch('/api/github/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `Manual push from Beldi AI settings (${new Date().toLocaleTimeString()})` })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setGitMessage(data.message || 'Successfully pushed changes to GitHub!');
+      } else {
+        setGitMessage(data.message || 'Failed to push to GitHub');
+      }
+      fetchGitStatus();
+    } catch (e: any) {
+      setGitMessage(e.message || 'Push request failed');
+    } finally {
+      setIsPushingGit(false);
+      setTimeout(() => setGitMessage(null), 5000);
+    }
+  };
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   const fetchStorageStats = () => {
     fetch('/api/storage/stats')
       .then(res => res.json())
@@ -131,6 +195,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#2F2F2F] flex items-center justify-between bg-[#171717]">
           <div className="flex items-center gap-3">
+<<<<<<< HEAD
+=======
+            <button
+              onClick={onClose}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F] hover:border-[#3F3F3F]"
+              title="Back to Chat"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="font-medium">Back</span>
+            </button>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             <div className="p-2 bg-[#2F2F2F] text-white rounded-xl border border-[#383838]">
               <Settings className="w-4 h-4" />
             </div>
@@ -142,7 +217,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <button 
             onClick={onClose} 
+<<<<<<< HEAD
             className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
+=======
+            className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer"
+            title="Close"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-4 h-4" />
           </button>
@@ -213,6 +293,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="text-[#A1A1AA]">
                 Upload Limit: <strong className="text-white">{isFree ? `${currentUser?.uploadsCount || 0}/10 used` : 'Unlimited'}</strong>
               </div>
+<<<<<<< HEAD
               <button
                 onClick={() => {
                   onClose();
@@ -302,11 +383,102 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
                   <Check className="w-3.5 h-3.5" />
                   <span>{keySavedMessage}</span>
+=======
+              {isOwner && onOpenAdmin ? (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onOpenAdmin();
+                  }}
+                  className="px-2.5 py-1 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer shadow"
+                >
+                  <Shield className="w-3 h-3" />
+                  <span>Open Owner Admin Hub</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onOpenPricing();
+                  }}
+                  className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 text-xs cursor-pointer"
+                >
+                  <span>View Plans & Upgrades</span>
+                  <ExternalLink className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* GitHub Auto-Push & Repository Sync (Owner Only) */}
+          {isOwner && (
+            <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <GitBranch className="w-4 h-4 text-emerald-400" />
+                  <h4 className="text-xs font-bold text-white">GitHub Auto-Push & Code Sync</h4>
+                </div>
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  gitStatus?.hasToken 
+                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' 
+                    : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                }`}>
+                  {gitStatus?.hasToken ? 'Auto-Push Active' : 'Token Required'}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-[#8E8E93] leading-relaxed">
+                Automatically stages, commits, and pushes your changes directly to your GitHub repository.
+              </p>
+
+              <div className="p-3 rounded-xl bg-[#212121] border border-[#2F2F2F] space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#8E8E93]">Repository:</span>
+                  <span className="text-white font-mono font-medium">{gitStatus?.repo || 'Abdullahjatt88/beldi-ai'}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#8E8E93]">Target Branch:</span>
+                  <span className="text-indigo-300 font-mono">{gitStatus?.branch || 'main'}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#8E8E93]">Pending Changes:</span>
+                  <span className="text-amber-400 font-mono font-bold">{gitStatus?.pendingChangesCount ?? 0} modified/new files</span>
+                </div>
+                {gitStatus?.lastPushedAt && (
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[#2A2A2A]">
+                    <span className="text-[#8E8E93]">Last Pushed:</span>
+                    <span className="text-emerald-400 text-[11px]">{new Date(gitStatus.lastPushedAt).toLocaleTimeString()}</span>
+                  </div>
+                )}
+              </div>
+
+              {!gitStatus?.hasToken && (
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[11px] space-y-1">
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    GitHub Token required for push access
+                  </p>
+                  <p className="text-amber-300/80">
+                    Please add <code className="px-1 py-0.5 bg-black/40 rounded font-mono text-white">GITHUB_TOKEN</code> to your environment variables. A GitHub Personal Access Token (classic or fine-grained with <strong>repo / contents:write</strong> permission) is required to authenticate.
+                  </p>
+                </div>
+              )}
+
+              {gitMessage && (
+                <div className={`p-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                  gitMessage.includes('Successfully') || gitMessage.includes('up to date')
+                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+                    : 'bg-rose-500/10 border border-rose-500/20 text-rose-300'
+                }`}>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{gitMessage}</span>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                 </div>
               )}
 
               <div className="flex items-center gap-2 pt-1">
                 <button
+<<<<<<< HEAD
                   type="button"
                   onClick={() => {
                     if (onSaveCustomApiKey) {
@@ -347,6 +519,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+=======
+                  onClick={handleManualGitPush}
+                  disabled={isPushingGit}
+                  className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                >
+                  <UploadCloud className={`w-3.5 h-3.5 ${isPushingGit ? 'animate-bounce' : ''}`} />
+                  <span>{isPushingGit ? 'Pushing to GitHub...' : 'Push to GitHub Now'}</span>
+                </button>
+
+                <button
+                  onClick={fetchGitStatus}
+                  title="Refresh Git Status"
+                  className="p-2 bg-[#262626] hover:bg-[#333333] text-neutral-300 rounded-xl transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           {/* SQLite Storage Management & Anti-Full Protection */}
           <div className="p-4 rounded-2xl bg-[#171717] border border-[#2F2F2F] space-y-3">
             <div className="flex items-center justify-between">
@@ -429,9 +621,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => setShowConfirmClear(false)}
                     disabled={isClearing}
+<<<<<<< HEAD
                     className="px-3.5 py-2 bg-[#262626] hover:bg-[#333333] text-neutral-300 rounded-xl text-xs font-medium transition-colors cursor-pointer"
                   >
                     Cancel
+=======
+                    className="px-3.5 py-2 bg-[#262626] hover:bg-[#333333] text-neutral-300 rounded-xl text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back / Cancel</span>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   </button>
                 </div>
               </div>
@@ -514,7 +713,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-[#2F2F2F] bg-[#171717] flex items-center justify-between">
+<<<<<<< HEAD
           <span className="text-[11px] text-[#71717A]">Beldi AI Ultra • Built by Build X</span>
+=======
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F] hover:border-[#3F3F3F]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Return to Chat</span>
+          </button>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           <button
             type="button"
             onClick={onClose}

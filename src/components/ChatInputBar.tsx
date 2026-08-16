@@ -16,8 +16,11 @@ interface ChatInputBarProps {
   currentUser: User | null;
   onOpenPricing: () => void;
   onOpenSettings?: () => void;
+<<<<<<< HEAD
   customModel?: string;
   hasCustomKey?: boolean;
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }
 
 export const ChatInputBar: React.FC<ChatInputBarProps> = ({
@@ -28,9 +31,13 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   onRequireAuth,
   currentUser,
   onOpenPricing,
+<<<<<<< HEAD
   onOpenSettings,
   customModel = 'nvidia/llama-3.1-nemotron-70b-instruct',
   hasCustomKey = false
+=======
+  onOpenSettings
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 }) => {
   const [input, setInput] = useState<string>('');
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -235,12 +242,17 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={
             !isAuthenticated 
+<<<<<<< HEAD
               ? "Sign in or sign up to chat with Beldi AI..." 
               : isOwner
                 ? "👑 [Owner Rank] Ask anything uncensored or request web app/game generation..."
                 : isPremium
                   ? "⭐ [Premium Plan] Message Beldi AI, attach unlimited files or request live web apps..."
                   : "Message Beldi AI, attach photos (up to 10), or request a live web app..."
+=======
+              ? "Ask anything, get help with writing, study, or build a website or game..." 
+              : "Ask anything, get answers, brainstorm, or create websites & games..."
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           }
           rows={1}
           disabled={!isAuthenticated && false}
@@ -261,11 +273,17 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
               }}
               disabled={isCompressing}
               title={
+<<<<<<< HEAD
                 isOwner 
                   ? "Attach files/images (Owner: Unlimited)" 
                   : isPremium 
                     ? "Attach files/images (Premium: Unlimited)" 
                     : `Attach files/images (Free: ${remainingUploads} remaining)`
+=======
+                isPremium 
+                  ? "Attach files/images (Unlimited)" 
+                  : `Attach files/images (Free: ${remainingUploads} remaining)`
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               }
               className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors flex items-center gap-1 text-[11px]"
             >
@@ -274,12 +292,17 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 <span className="hidden sm:inline text-[10px] text-[#71717A] bg-[#2A2A2A] px-1.5 py-0.5 rounded border border-[#383838]">
                   {currentUploads}/10
                 </span>
+<<<<<<< HEAD
               ) : isOwner ? (
                 <span className="hidden sm:inline text-[10px] text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">
                   Unlimited
                 </span>
               ) : (
                 <span className="hidden sm:inline text-[10px] text-indigo-300 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
+=======
+              ) : (
+                <span className="hidden sm:inline text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   Unlimited
                 </span>
               )}
@@ -311,6 +334,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden md:inline">Game</span>
             </button>
+<<<<<<< HEAD
 
             {/* Custom API Key & Model Configuration Shortcut */}
             {onOpenSettings && (
@@ -330,6 +354,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 </span>
               </button>
             )}
+=======
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           </div>
 
           {/* Right Controls: Voice + Send */}

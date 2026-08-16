@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+<<<<<<< HEAD
 import { X, Sparkles, ArrowRight, Layout, Gamepad2, BarChart3, Kanban, Terminal, FileText } from 'lucide-react';
+=======
+import { X, Sparkles, ArrowRight, ArrowLeft, Layout, Gamepad2, BarChart3, Kanban, Terminal, FileText } from 'lucide-react';
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 import { STARTER_BLUEPRINTS } from '../data/blueprints';
 import { StarterBlueprint } from '../types';
 
@@ -37,17 +41,40 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
       <div className="w-full max-w-4xl bg-[#0C0C0E] border border-[#1C1C1E] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="px-6 sm:px-8 py-5 border-b border-[#1C1C1E] flex items-center justify-between bg-[#09090B]">
+<<<<<<< HEAD
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-semibold mb-2 border border-indigo-500/20">
               <Sparkles className="w-3.5 h-3.5" /> Beldi AI Blueprint Library
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-white">Starter Web Apps & Blueprints</h2>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">Select a blueprint to instantly build and preview live with Beldi AI.</p>
+=======
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#1C1C1E] rounded-xl transition-colors cursor-pointer border border-[#1C1C1E] hover:border-[#2C2C2E]"
+              title="Back to Chat"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="font-medium">Back</span>
+            </button>
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-semibold mb-1 border border-indigo-500/20">
+                <Sparkles className="w-3.5 h-3.5" /> Beldi AI Blueprint Library
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white">Starter Web Apps & Blueprints</h2>
+            </div>
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           </div>
 
           <button
             onClick={onClose}
+<<<<<<< HEAD
             className="p-2 text-[#71717A] hover:text-white hover:bg-[#1C1C1E] rounded-xl transition-colors"
+=======
+            className="p-2 text-[#71717A] hover:text-white hover:bg-[#1C1C1E] rounded-xl transition-colors cursor-pointer"
+            title="Close"
+>>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-5 h-5" />
           </button>
