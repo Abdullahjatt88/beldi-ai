@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, Crown, User as UserIcon, Check, Search, 
-  RefreshCw, GitBranch, Sparkles, AlertCircle, X, ChevronDown, CheckCircle2,
-  ArrowLeft
+  RefreshCw, Sparkles, AlertCircle, X, ChevronDown, CheckCircle2,
+  ArrowLeft, HardDrive, Database, Users
 } from 'lucide-react';
 import { User, UserRole } from '../types';
 
@@ -26,10 +26,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [isGrantingQuick, setIsGrantingQuick] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // GitHub push status state
-  const [isPushingGit, setIsPushingGit] = useState<boolean>(false);
-  const [gitStatusMessage, setGitStatusMessage] = useState<string | null>(null);
+  const [dbStatus, setDbStatus] = useState<any>(null);
 
   const fetchUsers = async () => {
     if (!currentUser) return;
@@ -53,9 +50,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   };
 
+  const fetchDbStatus = async () => {
+    try {
+      const res = await fetch('/api/database/status');
+      const data = await res.json();
+      if (data.success) {
+        setDbStatus(data);
+      }
+    } catch (e) {
+      // Ignore
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchUsers();
+      fetchDbStatus();
     }
   }, [isOpen]);
 
@@ -80,7 +90,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         setStatusMessage({ type: 'error', text: data.error || 'Failed to update role' });
       }
     } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Error updating user role' });
+      setStatusMessage({ type: 'error', text: err.message || 'Network error updating role' });
     } finally {
       setActionLoadingId(null);
       setTimeout(() => setStatusMessage(null), 4000);
@@ -89,7 +99,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const handleGrantQuickPremium = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickEmail.trim() || !currentUser) return;
+    if (!currentUser || !quickEmail.trim()) return;
+
     setIsGrantingQuick(true);
     try {
       const res = await fetch('/api/admin/grant-premium', {
@@ -102,41 +113,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       });
       const data = await res.json();
       if (data.success) {
-        setStatusMessage({ type: 'success', text: data.message || `Premium granted to ${quickEmail}!` });
+        setStatusMessage({ type: 'success', text: data.message || `Premium granted to ${quickEmail}` });
         setQuickEmail('');
         await fetchUsers();
         if (onUserUpdated) onUserUpdated();
       } else {
-        setStatusMessage({ type: 'error', text: data.error || 'Failed to grant premium' });
+        setStatusMessage({ type: 'error', text: data.error || 'Could not grant premium' });
       }
     } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Error executing grant' });
+      setStatusMessage({ type: 'error', text: err.message || 'Network error granting premium' });
     } finally {
       setIsGrantingQuick(false);
       setTimeout(() => setStatusMessage(null), 4000);
-    }
-  };
-
-  const handleSyncToGitHub = async () => {
-    setIsPushingGit(true);
-    setGitStatusMessage(null);
-    try {
-      const res = await fetch('/api/github/push', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: `Owner admin sync from Beldi AI (${new Date().toISOString()})` })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setGitStatusMessage(data.message || 'Repository successfully pushed to GitHub!');
-      } else {
-        setGitStatusMessage(`GitHub Sync: ${data.message || 'Failed to push'}`);
-      }
-    } catch (err: any) {
-      setGitStatusMessage(`Sync error: ${err.message}`);
-    } finally {
-      setIsPushingGit(false);
-      setTimeout(() => setGitStatusMessage(null), 6000);
     }
   };
 
@@ -144,258 +132,239 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const filteredUsers = users.filter(u => 
     u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (u.name && u.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+    u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     u.role.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const totalUsers = users.length;
-  const premiumUsers = users.filter(u => u.role === 'premium').length;
-  const ownerUsers = users.filter(u => u.role === 'owner').length;
+  const premiumCount = users.filter(u => u.role === 'premium' || u.role === 'owner').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
       <div 
-        id="admin-management-modal"
-        className="bg-[#121212] border border-[#2F2F2F] w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-white"
+        id="admin-modal"
+        className="bg-[#121212] border border-[#262626] w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-white"
       >
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[#242424] flex items-center justify-between bg-[#171717]">
+        {/* Header with Back Navigation */}
+        <div className="px-6 py-4 border-b border-[#262626] flex items-center justify-between bg-[#171717]/90 shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F] hover:border-[#3F3F3F]"
-              title="Back to Chat"
+              title="Return to Chat"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="font-medium">Back</span>
             </button>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center shadow-lg">
-              <ShieldCheck className="w-5 h-5 text-black font-black" />
+            <div className="p-2 bg-rose-500/10 text-rose-400 rounded-xl border border-rose-500/20">
+              <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-white tracking-tight">Owner Admin Control Hub</h3>
-                <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-full">
-                  ★ Supreme Owner Rank ★
+                <span className="text-[10px] bg-rose-500/20 text-rose-300 font-bold px-2 py-0.5 rounded-full border border-rose-500/30">
+                  Build X System Control
                 </span>
               </div>
-              <p className="text-xs text-neutral-400">
-                Manage registered users, grant Premium privileges instantly, and control platform roles.
-              </p>
+              <p className="text-xs text-[#8E8E93]">Manage registered users, upgrade accounts to Premium, and monitor database</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchUsers}
-              disabled={isLoading}
-              className="p-2 rounded-xl bg-[#212121] hover:bg-[#2A2A2A] text-neutral-300 border border-[#2F2F2F] transition-all cursor-pointer"
-              title="Refresh User List"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-[#212121] hover:bg-[#2A2A2A] text-neutral-400 hover:text-white border border-[#2F2F2F] transition-all cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button 
+            onClick={onClose}
+            className="p-2 text-[#8E8E93] hover:text-white hover:bg-[#262626] rounded-xl transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Modal Body */}
+        {/* Status Notification Banner */}
+        {statusMessage && (
+          <div className={`px-6 py-3 border-b flex items-center gap-2 text-xs font-medium ${
+            statusMessage.type === 'success' 
+              ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300' 
+              : 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+          }`}>
+            {statusMessage.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            )}
+            <span>{statusMessage.text}</span>
+          </div>
+        )}
+
+        {/* Scrollable Content Body */}
         <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
-          {/* Status Alert */}
-          {statusMessage && (
-            <div className={`p-3 rounded-xl border flex items-center gap-2 text-xs animate-fadeIn ${
-              statusMessage.type === 'success' 
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-            }`}>
-              {statusMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <AlertCircle className="w-4 h-4 flex-shrink-0" />}
-              <span>{statusMessage.text}</span>
-            </div>
-          )}
-
           {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded-xl bg-[#181818] border border-[#262626] flex items-center justify-between">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="p-4 rounded-2xl bg-[#171717] border border-[#262626] flex items-center justify-between">
               <div>
-                <span className="text-[11px] text-neutral-400 block font-medium">Total Registered Users</span>
-                <span className="text-xl font-bold text-white tracking-tight">{totalUsers}</span>
+                <span className="text-[10px] text-neutral-400 uppercase tracking-wider block font-semibold">Total Users</span>
+                <span className="text-xl font-bold text-white">{users.length}</span>
               </div>
-              <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-                <UserIcon className="w-4 h-4" />
+              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <Users className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#181818] border border-[#262626] flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#171717] border border-[#262626] flex items-center justify-between">
               <div>
-                <span className="text-[11px] text-neutral-400 block font-medium">Active Premium Users</span>
-                <span className="text-xl font-bold text-amber-400 tracking-tight">{premiumUsers}</span>
+                <span className="text-[10px] text-neutral-400 uppercase tracking-wider block font-semibold">Premium / Owners</span>
+                <span className="text-xl font-bold text-amber-300">{premiumCount}</span>
               </div>
-              <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 <Crown className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#181818] border border-[#262626] flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#171717] border border-[#262626] flex items-center justify-between">
               <div>
-                <span className="text-[11px] text-neutral-400 block font-medium">System Owners</span>
-                <span className="text-xl font-bold text-rose-400 tracking-tight">{ownerUsers}</span>
+                <span className="text-[10px] text-neutral-400 uppercase tracking-wider block font-semibold">Database Engine</span>
+                <span className="text-sm font-bold text-emerald-400 uppercase">{dbStatus?.engine || 'MariaDB / SQL'}</span>
               </div>
-              <div className="w-9 h-9 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-                <ShieldCheck className="w-4 h-4" />
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <Database className="w-4 h-4" />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#171717] border border-[#262626] flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-neutral-400 uppercase tracking-wider block font-semibold">Total Messages</span>
+                <span className="text-xl font-bold text-white">{dbStatus?.stats?.messageCount ?? 0}</span>
+              </div>
+              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <HardDrive className="w-4 h-4" />
               </div>
             </div>
           </div>
 
-          {/* Quick Grant Premium by Email */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/30 via-[#1A1A1A] to-indigo-950/30 border border-amber-500/30 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Crown className="w-4 h-4 text-amber-400" />
-                <h4 className="text-xs font-bold text-white">Instant Premium Grant by Email</h4>
-              </div>
-              <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full font-medium">
-                1-Click Upgrade
-              </span>
+          {/* Quick Grant Premium Form */}
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-950/30 via-[#1A1A1A] to-[#171717] border border-amber-500/30 space-y-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider">Instant 1-Click Upgrade to Premium</h4>
             </div>
-
-            <form onSubmit={handleGrantQuickPremium} className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  value={quickEmail}
-                  onChange={(e) => setQuickEmail(e.target.value)}
-                  placeholder="Enter user's email address (e.g. friend@gmail.com)..."
-                  className="w-full pl-9 pr-3 py-2 bg-[#212121] border border-[#333333] rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                />
-              </div>
+            <p className="text-[11px] text-[#A1A1AA]">
+              Enter a customer's registered email to instantly upgrade them to the Premium plan (unlimited photo uploads & high speed).
+            </p>
+            <form onSubmit={handleGrantQuickPremium} className="flex gap-2">
+              <input
+                type="email"
+                placeholder="customer@example.com"
+                value={quickEmail}
+                onChange={(e) => setQuickEmail(e.target.value)}
+                required
+                className="flex-1 px-3.5 py-2 bg-[#212121] border border-[#333333] rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+              />
               <button
                 type="submit"
-                disabled={isGrantingQuick || !quickEmail.trim()}
-                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 text-black font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer"
+                disabled={isGrantingQuick}
+                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
               >
-                {isGrantingQuick ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Crown className="w-3.5 h-3.5" />}
-                <span>Grant Premium Plan</span>
+                <Crown className="w-3.5 h-3.5" />
+                <span>{isGrantingQuick ? 'Granting...' : 'Grant Premium Plan'}</span>
               </button>
             </form>
           </div>
 
-          {/* User Directory Table & Search */}
+          {/* User Management Table */}
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h4 className="text-xs font-bold text-neutral-300 uppercase tracking-wider">
-                User Management Directory ({filteredUsers.length})
-              </h4>
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter users by email or name..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-[#1C1C1C] border border-[#2F2F2F] rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
+              <div>
+                <h4 className="text-sm font-bold text-white">Registered Users Directory</h4>
+                <p className="text-xs text-[#8E8E93]">Manage roles, view uploaded photos, and grant permissions</p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search users by name, email, or role..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8 pr-3 py-1.5 bg-[#1C1C1C] border border-[#2F2F2F] rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-indigo-500 transition-colors w-64"
+                  />
+                </div>
+                <button
+                  onClick={fetchUsers}
+                  disabled={isLoading}
+                  className="p-1.5 bg-[#1C1C1C] hover:bg-[#262626] border border-[#2F2F2F] text-neutral-300 rounded-xl transition-colors cursor-pointer"
+                  title="Refresh user list"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                </button>
               </div>
             </div>
 
-            {isLoading ? (
-              <div className="p-12 text-center text-neutral-500 text-xs flex flex-col items-center justify-center gap-2">
-                <RefreshCw className="w-5 h-5 animate-spin text-indigo-400" />
-                <span>Loading registered users from database...</span>
-              </div>
+            {isLoading && users.length === 0 ? (
+              <div className="p-8 text-center text-xs text-neutral-400">Loading user database...</div>
             ) : filteredUsers.length === 0 ? (
-              <div className="p-8 text-center bg-[#181818] border border-[#262626] rounded-xl text-xs text-neutral-500">
+              <div className="p-8 text-center text-xs text-neutral-500 bg-[#171717] rounded-2xl border border-[#262626]">
                 No users found matching your search.
               </div>
             ) : (
-              <div className="border border-[#282828] rounded-xl overflow-hidden bg-[#161616]">
+              <div className="overflow-hidden rounded-2xl border border-[#262626] bg-[#171717]">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-neutral-300">
-                    <thead className="bg-[#1F1F1F] text-neutral-400 font-semibold border-b border-[#282828]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#1F1F1F] text-[#A1A1AA] uppercase tracking-wider text-[10px] font-semibold border-b border-[#262626]">
                       <tr>
-                        <th className="p-3">User</th>
-                        <th className="p-3">Role</th>
-                        <th className="p-3">Uploads</th>
-                        <th className="p-3">Joined</th>
-                        <th className="p-3 text-right">Actions</th>
+                        <th className="px-4 py-3">User</th>
+                        <th className="px-4 py-3">Role</th>
+                        <th className="px-4 py-3">Uploads</th>
+                        <th className="px-4 py-3">Created</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#242424]">
+                    <tbody className="divide-y divide-[#262626]">
                       {filteredUsers.map((u) => {
-                        const isSelf = u.id === currentUser?.id;
-                        const isActionLoading = actionLoadingId === u.id || actionLoadingId === u.email;
-
+                        const isActionLoading = actionLoadingId === u.id;
                         return (
-                          <tr key={u.id} className="hover:bg-[#1C1C1C] transition-colors">
-                            <td className="p-3">
+                          <tr key={u.id} className="hover:bg-[#1E1E1E] transition-colors">
+                            <td className="px-4 py-3">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-[11px] font-bold text-white">
-                                  {u.name?.charAt(0).toUpperCase() || 'U'}
+                                <div className="w-7 h-7 rounded-lg bg-neutral-800 flex items-center justify-center font-bold text-white text-[11px]">
+                                  {u.name ? u.name[0].toUpperCase() : 'U'}
                                 </div>
                                 <div>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-semibold text-white">{u.name || 'Anonymous User'}</span>
-                                    {isSelf && (
-                                      <span className="px-1.5 py-0.2 bg-indigo-500/20 text-indigo-300 text-[9px] rounded font-mono">
-                                        You
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="text-[11px] text-neutral-400 font-mono">{u.email}</span>
+                                  <div className="font-semibold text-white">{u.name}</div>
+                                  <div className="text-[11px] text-neutral-400 font-mono">{u.email}</div>
                                 </div>
                               </div>
                             </td>
 
-                            <td className="p-3">
-                              {u.role === 'owner' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[11px] font-semibold">
-                                  <ShieldCheck className="w-3 h-3" /> Owner
-                                </span>
-                              )}
-                              {u.role === 'premium' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-semibold">
-                                  <Crown className="w-3 h-3" /> Premium
-                                </span>
-                              )}
-                              {u.role === 'developer' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 text-[11px] font-semibold">
-                                  <Sparkles className="w-3 h-3" /> Developer
-                                </span>
-                              )}
-                              {u.role === 'free' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-400 text-[11px]">
-                                  Free Plan
-                                </span>
-                              )}
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 ${
+                                u.role === 'owner'
+                                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                  : u.role === 'premium'
+                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                  : u.role === 'developer'
+                                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                  : 'bg-neutral-800 text-neutral-400 border border-neutral-700'
+                              }`}>
+                                {u.role === 'owner' ? <ShieldCheck className="w-3 h-3 text-rose-400" /> : u.role === 'premium' ? <Crown className="w-3 h-3 text-amber-400" /> : null}
+                                {u.role}
+                              </span>
                             </td>
 
-                            <td className="p-3 text-neutral-400 font-mono text-[11px]">
-                              {u.role === 'owner' || u.role === 'premium' ? (
-                                <span className="text-emerald-400">Unlimited</span>
-                              ) : (
-                                <span>{u.uploadsCount || 0} / 10</span>
-                              )}
+                            <td className="px-4 py-3 text-neutral-300 font-mono">
+                              {u.uploadsCount ?? 0} photos
                             </td>
 
-                            <td className="p-3 text-neutral-400 text-[11px]">
+                            <td className="px-4 py-3 text-neutral-400 text-[11px]">
                               {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'N/A'}
                             </td>
 
-                            <td className="p-3 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                {u.role !== 'premium' && u.role !== 'owner' ? (
+                            <td className="px-4 py-3 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                {u.role === 'free' ? (
                                   <button
                                     onClick={() => handleUpdateRole(u.id, 'premium')}
                                     disabled={isActionLoading}
-                                    className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-medium transition-all flex items-center gap-1 cursor-pointer"
-                                    title="Upgrade to Premium"
+                                    className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-semibold transition-all cursor-pointer"
+                                    title="Make Premium"
                                   >
-                                    <Crown className="w-3 h-3" />
-                                    <span>Make Premium</span>
+                                    Upgrade to Premium
                                   </button>
                                 ) : u.role === 'premium' ? (
                                   <button
@@ -408,7 +377,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   </button>
                                 ) : null}
 
-                                {/* Role Selector Dropdown */}
                                 <select
                                   value={u.role}
                                   onChange={(e) => handleUpdateRole(u.id, e.target.value as UserRole)}
@@ -431,50 +399,26 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               </div>
             )}
           </div>
-
-          {/* GitHub Auto-Sync Panel for Owner */}
-          <div className="p-4 rounded-2xl bg-[#171717] border border-[#2A2A2A] space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-indigo-400" />
-                <h4 className="text-xs font-bold text-white">GitHub Repository Synchronization</h4>
-              </div>
-              <span className="text-[10px] text-neutral-400 font-mono">
-                Target: Abdullahjatt88/beldi-ai
-              </span>
-            </div>
-
-            <p className="text-[11px] text-neutral-400">
-              Push the latest source code, security updates, and admin enhancements to your GitHub repository instantly.
-            </p>
-
-            {gitStatusMessage && (
-              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs flex items-center gap-2">
-                <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>{gitStatusMessage}</span>
-              </div>
-            )}
-
-            <button
-              onClick={handleSyncToGitHub}
-              disabled={isPushingGit}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-md"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isPushingGit ? 'animate-spin' : ''}`} />
-              <span>{isPushingGit ? 'Pushing Code to GitHub...' : 'Push All Changes to GitHub Now'}</span>
-            </button>
-          </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-[#242424] bg-[#171717] flex items-center justify-between text-xs text-neutral-400">
+        <div className="px-6 py-3 border-t border-[#242424] bg-[#171717] flex items-center justify-between text-xs text-neutral-400 shrink-0">
           <span>Logged in as: <strong className="text-white">{currentUser?.email}</strong></span>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 bg-[#262626] hover:bg-[#333333] text-white rounded-xl font-medium transition-colors cursor-pointer"
-          >
-            Close Admin Hub
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Chat</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="px-4 py-1.5 bg-[#262626] hover:bg-[#333333] text-white rounded-xl font-medium transition-colors cursor-pointer"
+            >
+              Close Admin Hub
+            </button>
+          </div>
         </div>
       </div>
     </div>
