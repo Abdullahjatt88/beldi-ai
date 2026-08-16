@@ -145,7 +145,14 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     setIsExportingZip(true);
     setZipMessage(null);
     try {
-      await exportProjectZip(artifact.title || 'beldi-app', artifact.code);
+      const res = await exportProjectZip({
+        artifact,
+        currentUser,
+        onRequireUpgrade: onOpenPricing
+      });
+      if (!res.success && res.message) {
+        setZipMessage(res.message);
+      }
     } catch (e: any) {
       setZipMessage('Failed to create ZIP package: ' + (e.message || 'Unknown error'));
     } finally {
