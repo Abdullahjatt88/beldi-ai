@@ -128,6 +128,29 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   };
 
+  const handleManualUploadReset = async () => {
+    if (!currentUser) return;
+    try {
+      const res = await fetch('/api/admin/reset-daily-uploads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': currentUser.id
+        }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({ type: 'success', text: `Daily upload limits reset for all users!` });
+        await fetchUsers();
+        if (onUserUpdated) onUserUpdated();
+      } else {
+        setStatusMessage({ type: 'error', text: data.error || 'Failed to reset daily uploads' });
+      }
+    } catch (e: any) {
+      setStatusMessage({ type: 'error', text: e.message || 'Network error' });
+    }
+  };
+
   if (!isOpen) return null;
 
   const filteredUsers = users.filter(u => 
@@ -292,6 +315,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   title="Refresh user list"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  onClick={handleManualUploadReset}
+                  className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Force reset all user upload counters to 0 (automatically runs every night at 12:00 AM)"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Reset Upload Limits (12 AM)</span>
                 </button>
               </div>
             </div>

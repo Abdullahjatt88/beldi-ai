@@ -153,17 +153,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const isImage = file.type.startsWith('image/');
-        const base64 = await optimizeFileForStorage(file);
-
-        newAttachments.push({
-          id: `file_${Date.now()}_${i}`,
-          name: file.name,
-          type: isImage ? 'image' : 'document',
-          mimeType: file.type || 'application/octet-stream',
-          dataUrl: base64,
-          size: file.size
-        });
+        const attachment = await optimizeFileForStorage(file);
+        newAttachments.push(attachment);
       }
 
       setAttachments(prev => [...prev, ...newAttachments]);
@@ -316,25 +307,6 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden md:inline">Game</span>
             </button>
-
-            {/* Custom API Key & Model Configuration Shortcut */}
-            {onOpenSettings && (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 text-[11px] font-medium border cursor-pointer ${
-                  hasCustomKey 
-                    ? 'text-amber-300 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20' 
-                    : 'text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] border-transparent'
-                }`}
-                title="Configure custom API Key & Model (OpenRouter / NVIDIA Nemotron / OpenAI)"
-              >
-                <Key className={`w-3.5 h-3.5 ${hasCustomKey ? 'text-amber-400' : 'text-neutral-400'}`} />
-                <span className="hidden sm:inline font-mono text-[10px]">
-                  {hasCustomKey ? 'Nemotron / Custom Key' : 'API Key'}
-                </span>
-              </button>
-            )}
           </div>
 
           {/* Right Controls: Voice + Send */}

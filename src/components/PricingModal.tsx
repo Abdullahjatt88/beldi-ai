@@ -91,7 +91,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 <ul className="space-y-2.5 pt-2 text-xs text-[#ECECEC]">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Up to <strong>10 photo uploads</strong></span>
+                    <span><strong>10 uploads daily</strong> (Resets every night at 12:00 AM)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />

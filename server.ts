@@ -8,7 +8,7 @@ import {
   getSessions, upsertSession, deleteSession, deleteAllSessions, saveMessage,
   incrementUserUploads, getStorageStats, pruneStorage,
   getAllUsers, updateUserRole, DEFAULT_OWNER_EMAILS, isDefaultOwnerEmail,
-  getDatabaseEngineStatus, saveFeedbackReport
+  getDatabaseEngineStatus, saveFeedbackReport, resetDailyUploadLimits, checkAndTriggerDailyUploadReset
 } from './server/db';
 import JSZip from 'jszip';
 
@@ -163,6 +163,9 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
 
 app.get('/api/auth/me', async (req: Request, res: Response) => {
   try {
+    // Check if daily midnight upload count reset is due
+    await checkAndTriggerDailyUploadReset();
+
     const userId = req.headers['x-user-id'] as string;
     if (!userId) {
       return res.status(401).json({ error: 'Not authenticated' });
@@ -269,6 +272,30 @@ app.post('/api/admin/grant-premium', async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Failed to grant premium access' });
+  }
+});
+
+// Admin: Manually trigger Daily Upload Limit Reset
+app.post('/api/admin/reset-daily-uploads', async (req: Request, res: Response) => {
+  try {
+    const callerId = req.headers['x-user-id'] as string;
+    if (!callerId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const caller = await getUserById(callerId);
+    if (!caller || (caller.role !== 'owner' && !isDefaultOwnerEmail(caller.email))) {
+      return res.status(403).json({ error: 'Access denied: Owner privileges required.' });
+    }
+
+    const result = await resetDailyUploadLimits();
+    res.json({
+      success: true,
+      message: `Daily file upload limits successfully reset to 0 for all users!`,
+      result
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Failed to reset daily upload limits' });
   }
 });
 
@@ -612,12 +639,39 @@ You can deploy this site in seconds to:
 });
 
 // -------------------------------------------------------------
-// 9. Vite Middleware Setup & Server Initialization
+// 9. Daily Midnight (12:00 AM) Upload Limits Reset Scheduler
+// -------------------------------------------------------------
+function scheduleMidnightUploadReset() {
+  const now = new Date();
+  const nextMidnight = new Date(now);
+  nextMidnight.setHours(24, 0, 0, 0); // Next 12:00 AM (midnight)
+  const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+  console.log(`[Midnight Scheduler] File upload limit daily reset scheduled in ${Math.round(msUntilMidnight / 1000 / 60)} minutes (at 12:00 AM).`);
+
+  setTimeout(async () => {
+    try {
+      console.log('[Midnight Scheduler] 12:00 AM Midnight reached! Resetting user file upload limits to 0...');
+      await resetDailyUploadLimits();
+    } catch (err) {
+      console.error('[Midnight Scheduler] Error during midnight upload limit reset:', err);
+    }
+    // Schedule for the next day's 12:00 AM midnight
+    scheduleMidnightUploadReset();
+  }, msUntilMidnight);
+}
+
+// -------------------------------------------------------------
+// 10. Vite Middleware Setup & Server Initialization
 // -------------------------------------------------------------
 async function startServer() {
   try {
     await getDb();
     console.log('[Database] Beldi AI Database initialized and ready.');
+    // Check and trigger daily reset on startup if needed
+    await checkAndTriggerDailyUploadReset();
+    // Schedule daily midnight reset
+    scheduleMidnightUploadReset();
   } catch (dbErr) {
     console.error('[Database] Error during initial database setup:', dbErr);
   }

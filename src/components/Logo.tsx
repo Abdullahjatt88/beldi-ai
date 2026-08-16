@@ -9,7 +9,7 @@ interface LogoProps {
 
 export const Logo: React.FC<LogoProps> = ({
   size = 'md',
-  showText = true,
+  showText = false,
   showParent = false,
   className = ''
 }) => {

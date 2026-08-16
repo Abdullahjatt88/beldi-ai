@@ -224,6 +224,12 @@ export async function getSqliteDb(): Promise<Database> {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS system_config (
+      config_key TEXT PRIMARY KEY,
+      config_value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   // Update default owners
@@ -592,6 +598,91 @@ export async function incrementUserUploads(userId: string, count: number = 1): P
 
   const user = await getUserById(userId);
   return user?.uploadsCount || 0;
+}
+
+// Daily Upload Limit Tracker (Midnight 12:00 AM Reset)
+let lastRecordedResetDate = '';
+
+export async function resetDailyUploadLimits(): Promise<{ success: boolean; resetCount: number; timestamp: string }> {
+  let resetCount = 0;
+  const nowStr = new Date().toISOString();
+  const todayDateStr = nowStr.split('T')[0];
+
+  // 1. Reset in MariaDB/MySQL Server
+  const pool = await getMariaDbPool();
+  if (pool) {
+    try {
+      const [res]: any = await pool.query(`UPDATE users SET uploads_count = 0 WHERE uploads_count > 0`);
+      resetCount = res?.affectedRows || 0;
+      await pool.query(
+        `INSERT INTO system_config (config_key, config_value) VALUES ('last_upload_reset_date', ?) 
+         ON DUPLICATE KEY UPDATE config_value = VALUES(config_value)`,
+        [todayDateStr]
+      );
+      console.log(`[MariaDB] Daily upload limit reset executed at 12:00 AM. Reset ${resetCount} users.`);
+    } catch (err) {
+      console.warn('[MariaDB resetDailyUploadLimits fallback]:', err);
+    }
+  }
+
+  // 2. Reset in SQLite Fallback Database
+  const database = await getSqliteDb();
+  try {
+    const res = database.exec(`SELECT COUNT(*) FROM users WHERE uploads_count > 0`);
+    if (res && res[0]?.values?.[0]) {
+      resetCount = Math.max(resetCount, Number(res[0].values[0][0]) || 0);
+    }
+    database.run(`UPDATE users SET uploads_count = 0`);
+    database.run(
+      `INSERT OR REPLACE INTO system_config (config_key, config_value, updated_at) VALUES ('last_upload_reset_date', ?, ?)`,
+      [todayDateStr, nowStr]
+    );
+    persistSqliteDb();
+    console.log(`[SQLite] Daily upload limits reset to 0 at 12:00 AM.`);
+  } catch (err) {
+    console.warn('[SQLite resetDailyUploadLimits error]:', err);
+  }
+
+  lastRecordedResetDate = todayDateStr;
+  return { success: true, resetCount, timestamp: nowStr };
+}
+
+export async function checkAndTriggerDailyUploadReset(): Promise<boolean> {
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  if (lastRecordedResetDate === todayDateStr) {
+    return false;
+  }
+
+  // Check from MariaDB
+  const pool = await getMariaDbPool();
+  if (pool) {
+    try {
+      const [rows]: any = await pool.query(
+        `SELECT config_value FROM system_config WHERE config_key = 'last_upload_reset_date' LIMIT 1`
+      );
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].config_value === todayDateStr) {
+        lastRecordedResetDate = todayDateStr;
+        return false;
+      }
+    } catch (e) {}
+  }
+
+  // Check from SQLite
+  const database = await getSqliteDb();
+  try {
+    const res = database.exec(
+      `SELECT config_value FROM system_config WHERE config_key = 'last_upload_reset_date' LIMIT 1`
+    );
+    if (res && res[0]?.values?.length > 0 && res[0].values[0][0] === todayDateStr) {
+      lastRecordedResetDate = todayDateStr;
+      return false;
+    }
+  } catch (e) {}
+
+  // Date has changed (e.g. past midnight) - reset now!
+  await resetDailyUploadLimits();
+  lastRecordedResetDate = todayDateStr;
+  return true;
 }
 
 // Session methods
