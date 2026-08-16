@@ -1,12 +1,8 @@
 import React, { useState } from 'react';
 import { 
   X, Bug, MessageSquareText, ExternalLink, 
-<<<<<<< HEAD
-  Copy, CheckCheck, ShieldAlert, Sparkles, Send
-=======
   Copy, CheckCheck, ShieldAlert, Sparkles, Send,
   ArrowLeft
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 } from 'lucide-react';
 import { User } from '../types';
 
@@ -41,14 +37,14 @@ Description: ${bugDescription || 'No description provided'}`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div className="w-full max-w-lg bg-[#212121] border border-[#2F2F2F] rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* Header */}
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fadeIn">
+      <div 
+        id="bug-report-modal"
+        className="w-full max-w-lg bg-[#212121] border border-[#2F2F2F] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+      >
+        {/* Header with Back Button */}
         <div className="px-6 py-5 border-b border-[#2F2F2F] bg-[#171717] flex items-center justify-between">
           <div className="flex items-center gap-3">
-<<<<<<< HEAD
-=======
             <button
               onClick={onClose}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white hover:bg-[#27272A] rounded-xl transition-colors cursor-pointer border border-[#2F2F2F] hover:border-[#3F3F3F]"
@@ -57,28 +53,21 @@ Description: ${bugDescription || 'No description provided'}`;
               <ArrowLeft className="w-4 h-4" />
               <span className="font-medium">Back</span>
             </button>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-            <div className="p-2 bg-rose-500/10 text-rose-400 rounded-xl border border-rose-500/20">
-              <Bug className="w-4 h-4" />
-            </div>
-            <div>
-<<<<<<< HEAD
-              <h2 className="text-base font-bold text-white">Report a Bug / Get Support</h2>
-=======
-              <h2 className="text-base font-bold text-white">Report a Bug / Support</h2>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-              <p className="text-xs text-[#8E8E93]">Official Instagram Support Team</p>
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-rose-500/10 text-rose-400 rounded-xl border border-rose-500/20">
+                <Bug className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-white">Report a Bug / Support</h2>
+                <p className="text-xs text-[#8E8E93]">Official Instagram Support Team</p>
+              </div>
             </div>
           </div>
 
           <button
             onClick={onClose}
-<<<<<<< HEAD
-            className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
-=======
             className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer"
             title="Close"
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-4 h-4" />
           </button>
@@ -114,7 +103,7 @@ Description: ${bugDescription || 'No description provided'}`;
               <span className="text-[#8E8E93]">System Diagnostics & Report Info:</span>
               <button
                 onClick={copyDiagnostics}
-                className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 text-[11px]"
+                className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 text-[11px] cursor-pointer"
               >
                 {copied ? <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied to Clipboard' : 'Copy Info'}</span>
@@ -125,19 +114,7 @@ Description: ${bugDescription || 'No description provided'}`;
             </pre>
           </div>
 
-          {/* Direct Link to Instagram */}
-<<<<<<< HEAD
-          <a
-            href="https://instagram.com/build_x_official"
-            target="_blank"
-            rel="noreferrer"
-            className="w-full py-3 bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:opacity-90 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg cursor-pointer"
-          >
-            <Send className="w-4 h-4" />
-            <span>Open Instagram @build_x_official to Report</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-=======
+          {/* Actions */}
           <div className="space-y-2">
             <a
               href="https://instagram.com/build_x_official"
@@ -158,7 +135,6 @@ Description: ${bugDescription || 'No description provided'}`;
               <span>Return to Chat</span>
             </button>
           </div>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
         </div>
       </div>
     </div>

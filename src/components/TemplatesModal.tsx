@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-<<<<<<< HEAD
-import { X, Sparkles, ArrowRight, Layout, Gamepad2, BarChart3, Kanban, Terminal, FileText } from 'lucide-react';
-=======
 import { X, Sparkles, ArrowRight, ArrowLeft, Layout, Gamepad2, BarChart3, Kanban, Terminal, FileText } from 'lucide-react';
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 import { STARTER_BLUEPRINTS } from '../data/blueprints';
 import { StarterBlueprint } from '../types';
 
@@ -37,18 +33,13 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl bg-[#0C0C0E] border border-[#1C1C1E] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-        {/* Header */}
-        <div className="px-6 sm:px-8 py-5 border-b border-[#1C1C1E] flex items-center justify-between bg-[#09090B]">
-<<<<<<< HEAD
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-semibold mb-2 border border-indigo-500/20">
-              <Sparkles className="w-3.5 h-3.5" /> Beldi AI Blueprint Library
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">Starter Web Apps & Blueprints</h2>
-            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">Select a blueprint to instantly build and preview live with Beldi AI.</p>
-=======
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
+      <div 
+        id="templates-modal"
+        className="w-full max-w-4xl bg-[#0C0C0E] border border-[#1C1C1E] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white"
+      >
+        {/* Header with Back Navigation */}
+        <div className="px-6 sm:px-8 py-5 border-b border-[#1C1C1E] flex items-center justify-between bg-[#09090B] shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
@@ -62,31 +53,26 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-semibold mb-1 border border-indigo-500/20">
                 <Sparkles className="w-3.5 h-3.5" /> Beldi AI Blueprint Library
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">Starter Web Apps & Blueprints</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Starter Web Apps & Blueprints</h2>
             </div>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           </div>
 
           <button
             onClick={onClose}
-<<<<<<< HEAD
-            className="p-2 text-[#71717A] hover:text-white hover:bg-[#1C1C1E] rounded-xl transition-colors"
-=======
             className="p-2 text-[#71717A] hover:text-white hover:bg-[#1C1C1E] rounded-xl transition-colors cursor-pointer"
             title="Close"
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Category filter pills */}
-        <div className="px-6 sm:px-8 py-3 bg-[#09090B] border-b border-[#1C1C1E] flex items-center gap-2 overflow-x-auto">
+        <div className="px-6 sm:px-8 py-3 bg-[#09090B] border-b border-[#1C1C1E] flex items-center gap-2 overflow-x-auto shrink-0">
           {categories.map(cat => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
                   : 'bg-[#18181B] text-[#71717A] hover:text-white border border-[#1C1C1E]'
@@ -98,7 +84,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
         </div>
 
         {/* Blueprint Cards Grid */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4 custom-scrollbar">
           {filtered.map(blueprint => (
             <div
               key={blueprint.id}
@@ -129,7 +115,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                     onSelectBlueprint(blueprint);
                     onClose();
                   }}
-                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/20"
+                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/20 cursor-pointer"
                 >
                   <span>Build This</span>
                   <ArrowRight className="w-3.5 h-3.5" />
