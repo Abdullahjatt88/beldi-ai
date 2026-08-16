@@ -8,7 +8,8 @@ import {
   getSessions, upsertSession, deleteSession, deleteAllSessions, saveMessage,
   incrementUserUploads, getStorageStats, pruneStorage,
   getAllUsers, updateUserRole, DEFAULT_OWNER_EMAILS, isDefaultOwnerEmail,
-  getDatabaseEngineStatus, saveFeedbackReport, resetDailyUploadLimits, checkAndTriggerDailyUploadReset
+  getDatabaseEngineStatus, saveFeedbackReport, resetDailyUploadLimits, checkAndTriggerDailyUploadReset,
+  resetAllUsersAndSeedOwner
 } from './server/db';
 import JSZip from 'jszip';
 
@@ -668,6 +669,8 @@ async function startServer() {
   try {
     await getDb();
     console.log('[Database] Beldi AI Database initialized and ready.');
+    // Delete existing users and seed the requested owner user account
+    await resetAllUsersAndSeedOwner();
     // Check and trigger daily reset on startup if needed
     await checkAndTriggerDailyUploadReset();
     // Schedule daily midnight reset

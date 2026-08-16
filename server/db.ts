@@ -4,13 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-// Load config from db.json if available
-const DB_JSON_PATH = path.join(process.cwd(), 'db.json');
 const SQLITE_FILE = path.join(process.cwd(), 'buildx.sqlite');
 
 export const DEFAULT_OWNER_EMAILS = [
-  'shoaib03018550911@gmail.com',
-  'abdullah8865584@gmail.com'
+  'abdullah8865584@gmail.com',
+  'shoaib03018550911@gmail.com'
 ];
 
 export function isDefaultOwnerEmail(email?: string): boolean {
@@ -19,9 +17,9 @@ export function isDefaultOwnerEmail(email?: string): boolean {
   return DEFAULT_OWNER_EMAILS.includes(normalized);
 }
 
-// Database configuration
+// Database configuration loaded directly from environment variables
 function getDbCredentials() {
-  let config: any = {
+  return {
     client: process.env.DB_CLIENT || 'mariadb',
     host: process.env.DB_HOST || process.env.MARIADB_HOST || process.env.MYSQL_HOST || 'localhost',
     port: Number(process.env.DB_PORT || process.env.MARIADB_PORT || process.env.MYSQL_PORT || 3306),
@@ -31,27 +29,8 @@ function getDbCredentials() {
     connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
     waitForConnections: true,
     queueLimit: 0,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined
   };
-
-  if (fs.existsSync(DB_JSON_PATH)) {
-    try {
-      const raw = fs.readFileSync(DB_JSON_PATH, 'utf8');
-      const parsed = JSON.parse(raw);
-      config = { ...config, ...parsed };
-    } catch (e) {
-      console.warn('[DB] Could not parse db.json, using environment configuration');
-    }
-  }
-
-  // Environment variables always override
-  if (process.env.DB_HOST) config.host = process.env.DB_HOST;
-  if (process.env.DB_USER) config.user = process.env.DB_USER;
-  if (process.env.DB_PASSWORD) config.password = process.env.DB_PASSWORD;
-  if (process.env.DB_NAME) config.database = process.env.DB_NAME;
-  if (process.env.DB_PORT) config.port = Number(process.env.DB_PORT);
-
-  return config;
 }
 
 let mariadbPool: mysql.Pool | null = null;
@@ -291,6 +270,59 @@ function normalizeRole(role?: string, email?: string): 'free' | 'premium' | 'own
   if (role === 'premium') return 'premium';
   if (role === 'developer') return 'developer';
   return 'free';
+}
+
+// Reset all users and seed owner user account
+export async function resetAllUsersAndSeedOwner(): Promise<{ success: boolean; user: any }> {
+  const email = 'abdullah8865584@gmail.com';
+  const rawPassword = 'abd.comm';
+  const name = 'Abdullah';
+  const role = 'owner';
+  const passwordHash = hashPassword(rawPassword);
+  const now = new Date().toISOString();
+  const userId = 'usr_owner_abdullah';
+
+  // 1. Reset in MariaDB/MySQL
+  const pool = await getMariaDbPool();
+  if (pool) {
+    try {
+      await pool.query(`DELETE FROM users`);
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, name, role, uploads_count, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+        [userId, email, passwordHash, name, role, 0]
+      );
+      console.log(`[MariaDB] Reset all users and seeded owner account for ${email}`);
+    } catch (err) {
+      console.warn('[MariaDB resetAllUsersAndSeedOwner fallback]:', err);
+    }
+  }
+
+  // 2. Reset in SQLite
+  const database = await getSqliteDb();
+  try {
+    database.run(`DELETE FROM users`);
+    database.run(
+      `INSERT INTO users (id, email, password_hash, name, role, uploads_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, email, passwordHash, name, role, 0, now]
+    );
+    persistSqliteDb();
+    console.log(`[SQLite] Reset all users and seeded owner account for ${email}`);
+  } catch (err) {
+    console.warn('[SQLite resetAllUsersAndSeedOwner error]:', err);
+  }
+
+  return {
+    success: true,
+    user: {
+      id: userId,
+      email,
+      name,
+      role,
+      uploadsCount: 0,
+      maxUploads: 999999,
+      createdAt: now
+    }
+  };
 }
 
 // Check if an email is already registered
