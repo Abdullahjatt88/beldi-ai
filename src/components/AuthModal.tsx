@@ -1,14 +1,7 @@
-<<<<<<< HEAD
-import React, { useState } from 'react';
-import { 
-  X, Mail, Lock, User, ArrowRight, 
-  ShieldCheck, CheckCircle2
-=======
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, Mail, Lock, User, ArrowRight, ArrowLeft,
   ShieldCheck, CheckCircle2, AlertCircle, Loader2
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { User as UserType } from '../types';
@@ -35,8 +28,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-<<<<<<< HEAD
-=======
   // Live Email Checker State
   const [emailChecking, setEmailChecking] = useState<boolean>(false);
   const [emailStatus, setEmailStatus] = useState<'idle' | 'invalid_format' | 'available' | 'in_use' | 'not_found'>('idle');
@@ -58,78 +49,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (!trimmed) {
       setEmailStatus('idle');
       setEmailMessage('');
-      setEmailChecking(false);
       return;
     }
 
     if (!isValidEmail(trimmed)) {
       setEmailStatus('invalid_format');
-      setEmailMessage('Please enter a valid email address (e.g. name@example.com)');
-      setEmailChecking(false);
+      setEmailMessage('Invalid email format');
       return;
     }
 
     setEmailChecking(true);
-    setEmailStatus('idle');
-
     checkTimeoutRef.current = setTimeout(async () => {
       try {
         const res = await fetch(`/api/auth/check-email?email=${encodeURIComponent(trimmed)}`);
         const data = await res.json();
-        
         if (data.exists) {
           setEmailStatus('in_use');
-          setEmailMessage('This email is already in use.');
+          setEmailMessage('Email is already registered');
         } else {
-          setEmailStatus(isSignUp ? 'available' : 'not_found');
-          setEmailMessage(isSignUp ? 'Email is available to register.' : 'No account found with this email.');
+          setEmailStatus('available');
+          setEmailMessage('Email is available');
         }
-      } catch (e) {
+      } catch (err) {
         setEmailStatus('idle');
-        setEmailMessage('');
       } finally {
         setEmailChecking(false);
       }
-    }, 350);
+    }, 450);
 
     return () => {
-      if (checkTimeoutRef.current) {
-        clearTimeout(checkTimeoutRef.current);
-      }
+      if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
     };
-  }, [email, isSignUp]);
+  }, [email]);
 
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-<<<<<<< HEAD
     setIsLoading(true);
-
-    const endpoint = isSignUp ? '/api/auth/signup' : '/api/auth/login';
-    const payload = isSignUp ? { email, password, name } : { email, password };
-=======
-
-    const trimmedEmail = email.trim();
-    if (!isValidEmail(trimmedEmail)) {
-      setError('Please enter a valid email address format (e.g. name@domain.com)');
-      return;
-    }
-
-    if (isSignUp && emailStatus === 'in_use') {
-      setError('This email is already registered. Please log in instead or use another email.');
-      return;
-    }
-
-    setIsLoading(true);
-
-    const endpoint = isSignUp ? '/api/auth/signup' : '/api/auth/login';
-    const payload = isSignUp ? { email: trimmedEmail, password, name } : { email: trimmedEmail, password };
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
 
     try {
+      const endpoint = isSignUp ? '/api/auth/signup' : '/api/auth/login';
+      const payload = isSignUp ? { email, password, name } : { email, password };
+
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -138,13 +101,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       const data = await res.json();
 
-      if (!res.ok || data.error) {
+      if (!res.ok) {
         throw new Error(data.error || 'Authentication failed');
       }
 
       if (data.user) {
         onAuthSuccess(data.user);
-        onClose();
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred. Please check your credentials and try again.');
@@ -154,13 +116,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div className="w-full max-w-md bg-[#212121] border border-[#2F2F2F] rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
-        {/* Header */}
-<<<<<<< HEAD
-        <div className="px-6 py-5 border-b border-[#2F2F2F] flex items-center justify-between bg-[#171717]">
-          <div className="flex items-center gap-2.5">
-=======
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fadeIn">
+      <div 
+        id="auth-modal"
+        className="w-full max-w-md bg-[#212121] border border-[#2F2F2F] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+      >
+        {/* Header with Back Arrow Button */}
         <div className="px-5 py-4 border-b border-[#2F2F2F] flex items-center justify-between bg-[#171717]">
           <div className="flex items-center gap-3">
             <button
@@ -171,17 +132,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <ArrowLeft className="w-4 h-4" />
               <span className="text-xs font-medium">{isSignUp ? 'Back to Log In' : 'Back'}</span>
             </button>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
-            <Logo size="sm" />
+            <Logo className="w-7 h-7" />
           </div>
           <button
             onClick={onClose}
-<<<<<<< HEAD
-            className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors"
-=======
             className="p-1.5 text-[#8E8E93] hover:text-white hover:bg-[#2F2F2F] rounded-lg transition-colors cursor-pointer"
             title="Close"
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
           >
             <X className="w-4 h-4" />
           </button>
@@ -226,9 +182,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             <div className="space-y-1.5">
-<<<<<<< HEAD
-              <label className="text-[11px] font-medium text-[#A1A1AA] uppercase tracking-wider">Email Address</label>
-=======
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium text-[#A1A1AA] uppercase tracking-wider">Email Address</label>
                 {emailChecking && (
@@ -238,7 +191,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </span>
                 )}
               </div>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               <div className="relative">
                 <input
                   type="email"
@@ -246,12 +198,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-<<<<<<< HEAD
-                  className="w-full bg-[#171717] border border-[#2F2F2F] rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#E4E4E7] placeholder-[#71717A] focus:outline-none focus:border-white font-sans transition-colors"
-                />
-                <Mail className="w-3.5 h-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-=======
                   className={`w-full bg-[#171717] border rounded-xl pl-9 pr-8 py-2.5 text-xs text-[#E4E4E7] placeholder-[#71717A] focus:outline-none font-sans transition-colors ${
                     emailStatus === 'available' ? 'border-emerald-500/50 focus:border-emerald-400' :
                     emailStatus === 'in_use' && isSignUp ? 'border-amber-500/60 focus:border-amber-400' :
@@ -303,24 +249,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <span>Email is valid and available to register</span>
                 </p>
               )}
-
-              {!isSignUp && emailStatus === 'not_found' && (
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-indigo-400" />
-                    No account with this email.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => { setIsSignUp(true); setError(''); }}
-                    className="text-white hover:underline font-semibold text-[11px] ml-2 flex items-center gap-1 bg-indigo-500/20 hover:bg-indigo-500/30 px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <span>Sign Up</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             </div>
 
             <div className="space-y-1.5">
@@ -344,22 +272,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <button
               type="submit"
-<<<<<<< HEAD
-              disabled={isLoading}
-=======
               disabled={isLoading || (isSignUp && emailStatus === 'in_use')}
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
               className="w-full py-2.5 px-4 bg-white hover:bg-neutral-200 text-black font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md mt-3 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <span>Please wait...</span>
               ) : (
                 <>
-<<<<<<< HEAD
-                  <span>{isSignUp ? 'Sign Up' : 'Log In'}</span>
-=======
                   <span>{isSignUp ? 'Create Account' : 'Log In'}</span>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
@@ -367,31 +287,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </form>
 
           {/* Toggle between Login and Signup */}
-<<<<<<< HEAD
-          <div className="pt-2 text-center border-t border-[#2F2F2F] text-xs text-[#A1A1AA]">
-            {isSignUp ? (
-              <p>
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setIsSignUp(false); setError(''); }}
-                  className="text-white hover:underline font-semibold ml-1"
-                >
-                  Log In
-                </button>
-              </p>
-            ) : (
-              <p>
-                Don't have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setIsSignUp(true); setError(''); }}
-                  className="text-white hover:underline font-semibold ml-1"
-                >
-                  Sign Up
-                </button>
-              </p>
-=======
           <div className="pt-3 text-center border-t border-[#2F2F2F] text-xs text-[#A1A1AA]">
             {isSignUp ? (
               <div className="flex items-center justify-center gap-2">
@@ -417,7 +312,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             )}
           </div>
         </div>
