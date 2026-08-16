@@ -3,11 +3,7 @@ import {
   Plus, MessageSquare, Trash2, Search, Sparkles, 
   Settings, Layers, ChevronRight, User, LogIn, LogOut,
   SquarePen, PanelLeftClose, PanelLeft, Crown, Zap, Bug,
-<<<<<<< HEAD
-  ExternalLink, MessageSquareText
-=======
-  ExternalLink, MessageSquareText, GitBranch, ShieldCheck
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
+  ExternalLink, MessageSquareText, ShieldCheck
 } from 'lucide-react';
 import { ChatSession, User as UserType } from '../types';
 import { Logo } from './Logo';
@@ -19,10 +15,7 @@ interface ChatSidebarProps {
   onNewSession: () => void;
   onDeleteSession: (id: string, e: React.MouseEvent) => void;
   onOpenSettings: () => void;
-<<<<<<< HEAD
-=======
   onOpenAdmin?: () => void;
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   onOpenPricing: () => void;
   onOpenBugReport: () => void;
   aiOnline: boolean;
@@ -41,10 +34,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   onNewSession,
   onDeleteSession,
   onOpenSettings,
-<<<<<<< HEAD
-=======
   onOpenAdmin,
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
   onOpenPricing,
   onOpenBugReport,
   aiOnline,
@@ -58,8 +48,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const filteredSessions = sessions.filter(s => 
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.messages.some(m => m.content.toLowerCase().includes(searchQuery.toLowerCase()))
+    (s.title || 'Untitled Chat').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const isOwner = currentUser?.role === 'owner';
@@ -72,112 +61,110 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
       {isOpen && (
         <div 
           onClick={onCloseMobile}
-          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden animate-fadeIn"
         />
       )}
 
-      {/* ChatGPT Sidebar Panel */}
-      <aside className={`fixed lg:static top-0 bottom-0 left-0 z-40 w-64 bg-[#171717] border-r border-[#262626] flex flex-col transition-all duration-300 select-none ${
-        isOpen ? 'translate-x-0' : '-translate-x-full lg:w-0 lg:overflow-hidden lg:border-none'
-      }`}>
-        {/* Header Branding & New Chat icon */}
-        <div className="h-14 px-3 border-b border-[#262626] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <Logo size="sm" />
+      {/* Sidebar Container */}
+      <aside 
+        id="chat-sidebar"
+        className={`fixed md:static inset-y-0 left-0 z-40 w-72 bg-[#171717] border-r border-[#262626] flex flex-col transition-transform duration-200 ease-in-out select-none ${
+          isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:w-0 md:border-none md:overflow-hidden'
+        }`}
+      >
+        {/* Top Header & Brand */}
+        <div className="p-3.5 border-b border-[#262626] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Logo className="w-8 h-8" />
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-sm tracking-tight text-white">Beldi AI</span>
+                <span className="text-[10px] bg-indigo-500/10 text-indigo-400 font-semibold px-1.5 py-0.5 rounded border border-indigo-500/20">
+                  Build X
+                </span>
+              </div>
+              <p className="text-[10px] text-[#8E8E93]">Autonomous Intelligence</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-1">
             <button
-              onClick={() => {
-                onNewSession();
-                onCloseMobile();
-              }}
-              title="New chat"
-              className="p-1.5 text-[#A1A1AA] hover:text-white hover:bg-[#212121] rounded-lg transition-colors"
+              onClick={onNewSession}
+              title="New Chat"
+              className="p-1.5 text-[#A1A1AA] hover:text-white hover:bg-[#262626] rounded-lg transition-colors cursor-pointer"
             >
               <SquarePen className="w-4 h-4" />
             </button>
             <button
               onClick={onToggleSidebar}
               title="Close sidebar"
-              className="p-1.5 text-[#A1A1AA] hover:text-white hover:bg-[#212121] rounded-lg transition-colors hidden lg:flex"
+              className="p-1.5 text-[#A1A1AA] hover:text-white hover:bg-[#262626] rounded-lg transition-colors cursor-pointer hidden md:flex"
             >
               <PanelLeftClose className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* New Chat Primary Button */}
-        <div className="p-3 shrink-0 space-y-2">
+        {/* New Chat Primary Action Button */}
+        <div className="p-3">
           <button
-            onClick={() => {
-              onNewSession();
-              onCloseMobile();
-            }}
-            className="w-full py-2.5 px-3 bg-[#212121] hover:bg-[#2A2A2A] border border-[#2F2F2F] text-white font-medium rounded-xl text-xs flex items-center justify-between transition-all group shadow-sm"
+            onClick={onNewSession}
+            className="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-600/20 cursor-pointer"
           >
-            <div className="flex items-center gap-2">
-              <Plus className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform" />
-              <span>New chat</span>
-            </div>
-            <SquarePen className="w-3.5 h-3.5 text-[#71717A]" />
+            <Plus className="w-4 h-4" />
+            <span>New Chat</span>
           </button>
+        </div>
 
-          {/* Quick Search Bar */}
+        {/* Search Conversations */}
+        <div className="px-3 pb-2">
           <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              placeholder="Search chat history..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search chats..."
-              className="w-full bg-[#212121] border border-[#2F2F2F] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#E4E4E7] placeholder-[#71717A] focus:outline-none focus:border-indigo-500 font-sans"
+              className="w-full pl-8 pr-3 py-1.5 bg-[#212121] border border-[#2F2F2F] rounded-lg text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-indigo-500 transition-colors"
             />
-            <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
 
-        {/* Chat History List */}
-        <div className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5 custom-scrollbar">
-          <div className="px-3 py-1.5 text-[11px] font-medium text-[#71717A]">
-            Recent Chats ({filteredSessions.length})
+        {/* Conversation List */}
+        <div className="flex-1 overflow-y-auto px-2 space-y-1 custom-scrollbar">
+          <div className="px-2 py-1 text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
+            Conversations
           </div>
 
           {filteredSessions.length === 0 ? (
-            <div className="py-8 text-center px-4 space-y-2">
-              <MessageSquare className="w-5 h-5 text-[#71717A] mx-auto opacity-30" />
-              <p className="text-xs text-[#71717A]">No conversations yet</p>
+            <div className="p-4 text-center text-xs text-[#71717A]">
+              {searchQuery ? 'No chats found' : 'No conversation history yet'}
             </div>
           ) : (
-            filteredSessions.map((session) => {
-              const isActive = session.id === activeSessionId;
-              const hasArtifact = !!session.activeArtifact || session.messages.some(m => !!m.artifact);
-
+            filteredSessions.map((s) => {
+              const isActive = s.id === activeSessionId;
               return (
                 <div
-                  key={session.id}
+                  key={s.id}
                   onClick={() => {
-                    onSelectSession(session.id);
+                    onSelectSession(s.id);
                     onCloseMobile();
                   }}
-                  className={`group relative flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer transition-all ${
-                    isActive
-                      ? 'bg-[#212121] text-white font-medium shadow-sm'
-                      : 'text-[#C5C5D2] hover:text-white hover:bg-[#212121]/60'
+                  className={`group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer transition-all ${
+                    isActive 
+                      ? 'bg-[#262626] text-white font-medium shadow-xs' 
+                      : 'text-[#A1A1AA] hover:bg-[#212121] hover:text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    {hasArtifact ? (
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                    ) : (
-                      <MessageSquare className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
-                    )}
-                    <span className="text-xs truncate">{session.title}</span>
+                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                    <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-indigo-400' : 'text-[#71717A]'}`} />
+                    <span className="truncate">{s.title || 'Untitled Project'}</span>
                   </div>
 
                   <button
-                    onClick={(e) => onDeleteSession(session.id, e)}
-                    title="Delete chat"
-                    className="opacity-0 group-hover:opacity-100 p-1 text-[#71717A] hover:text-rose-400 rounded transition-all ml-1 shrink-0"
+                    onClick={(e) => onDeleteSession(s.id, e)}
+                    title="Delete Chat"
+                    className="opacity-0 group-hover:opacity-100 p-1 text-[#71717A] hover:text-rose-400 rounded transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -187,38 +174,44 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           )}
         </div>
 
-        {/* Upgrade Plan Banner */}
-        <div className="p-3 border-t border-[#262626] space-y-1.5 bg-[#171717]">
+        {/* Action Widgets & User Role Details */}
+        <div className="p-3 border-t border-[#262626] space-y-2 bg-[#171717]">
+          {/* Owner Admin Button (if Owner) */}
+          {isOwner && onOpenAdmin && (
+            <button
+              onClick={onOpenAdmin}
+              className="w-full py-2 px-2.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/50 border border-rose-500/30 flex items-center justify-between text-xs text-rose-300 transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-rose-400" />
+                <span className="font-bold text-[11px]">Owner Admin Hub</span>
+              </div>
+              <ChevronRight className="w-3.5 h-3.5 text-rose-400" />
+            </button>
+          )}
+
+          {/* Plan Status / Upgrade Button */}
           {isFree ? (
             <button
               onClick={onOpenPricing}
-<<<<<<< HEAD
-              className="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-950/60 to-[#212124] border border-indigo-500/30 hover:border-indigo-500/60 text-left flex items-center justify-between text-xs text-white transition-all group"
-=======
-              className="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-950/60 to-[#212124] border border-indigo-500/30 hover:border-indigo-500/60 text-left flex items-center justify-between text-xs text-white transition-all group cursor-pointer"
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
+              className="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-950/50 to-[#212121] hover:from-indigo-900/60 hover:to-[#262626] border border-indigo-500/20 flex items-center justify-between text-xs text-white transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <Zap className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform" />
-                <div>
+                <div className="text-left">
                   <p className="font-semibold text-[11px] leading-tight">Upgrade Plan</p>
                   <p className="text-[9px] text-[#8E8E93]">Unlimited uploads & AI speed</p>
                 </div>
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-[#71717A]" />
             </button>
-<<<<<<< HEAD
           ) : isPremium ? (
-=======
-          ) : (
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
             <div className="py-1.5 px-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between text-xs text-indigo-300">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="font-bold text-[11px]">PREMIUM ACTIVE</span>
               </div>
-<<<<<<< HEAD
-              <span className="text-[9px] text-indigo-400">Unlimited</span>
+              <span className="text-[9px] text-indigo-400 font-mono">Unlimited</span>
             </div>
           ) : (
             <div className="py-1.5 px-2.5 rounded-xl bg-rose-950/40 border border-rose-500/30 flex items-center justify-between text-xs text-rose-300">
@@ -226,17 +219,14 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 <Crown className="w-3.5 h-3.5 text-rose-400" />
                 <span className="font-bold text-[11px]">OWNER RANK</span>
               </div>
-              <span className="text-[9px] text-rose-400">Uncensored</span>
-=======
-              <span className="text-[9px] text-indigo-400 font-mono">Unlimited</span>
->>>>>>> a52199d (Auto-sync: update codebase from Beldi AI / Build X (2026-08-16 11:34:23 UTC))
+              <span className="text-[9px] text-rose-400">Unrestricted</span>
             </div>
           )}
 
           {/* Bug Report Button */}
           <button
             onClick={onOpenBugReport}
-            className="w-full py-1.5 px-2 text-[#8E8E93] hover:text-white hover:bg-[#212121] rounded-lg transition-colors flex items-center justify-between text-[11px]"
+            className="w-full py-1.5 px-2 text-[#8E8E93] hover:text-white hover:bg-[#212121] rounded-lg transition-colors flex items-center justify-between text-[11px] cursor-pointer"
           >
             <div className="flex items-center gap-1.5">
               <Bug className="w-3.5 h-3.5 text-rose-400" />
@@ -269,14 +259,14 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 <button
                   onClick={onOpenSettings}
                   title="Settings & Storage"
-                  className="p-1 text-[#71717A] hover:text-white rounded transition-colors"
+                  className="p-1 text-[#71717A] hover:text-white rounded transition-colors cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={onLogout}
                   title="Log Out"
-                  className="p-1 text-[#71717A] hover:text-rose-400 rounded transition-colors"
+                  className="p-1 text-[#71717A] hover:text-rose-400 rounded transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
@@ -285,7 +275,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           ) : (
             <button
               onClick={onOpenAuth}
-              className="w-full py-2.5 px-3 bg-white hover:bg-neutral-200 text-black font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md"
+              className="w-full py-2.5 px-3 bg-white hover:bg-neutral-200 text-black font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Log in or Sign up</span>
@@ -296,7 +286,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           <div className="pt-2.5 px-1 flex items-center justify-between text-[11px] text-[#71717A]">
             <div className="flex items-center gap-1.5">
               <span className={`w-1.5 h-1.5 rounded-full ${aiOnline ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-              <span>Beldi AI Ultra</span>
+              <span>Beldi AI Beast Mode</span>
             </div>
             <a 
               href="https://instagram.com/build_x_official" 
