@@ -1,0 +1,15 @@
+{
+  "comment": "Beldi AI Database Configuration - MariaDB / MySQL / SQLite",
+  "client": "mariadb",
+  "host": "localhost",
+  "port": 3306,
+  "user": "root",
+  "password": "",
+  "database": "beldi_ai",
+  "connectionLimit": 10,
+  "waitForConnections": true,
+  "queueLimit": 0,
+  "ssl": false,
+  "timezone": "Z",
+  "charset": "utf8mb4"
+}
